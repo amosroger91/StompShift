@@ -1,4 +1,4 @@
-from hlx2soran import hlx
+from stompshift import hlx
 
 
 def test_parse_chain_and_cab(hlx_path):

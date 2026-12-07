@@ -1,6 +1,6 @@
 import math
 
-from hlx2soran import gain, hlx, translate
+from stompshift import gain, hlx, translate
 
 
 def test_thd_anchors_and_classes():

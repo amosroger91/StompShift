@@ -1,4 +1,4 @@
-// Parse Line 6 Helix / HX Stomp / HX Effects .hlx presets (port of hlx2soran/hlx.py).
+// Parse Line 6 Helix / HX Stomp / HX Effects .hlx presets (port of stompshift/hlx.py).
 // Model names, categories and parameter ranges: helix-viewer's database (MIT), data/helix_models.json.
 import { D, isNum } from './data.js';
 

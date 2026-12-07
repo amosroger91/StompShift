@@ -1,0 +1,78 @@
+# Every test that runs without a pedal or local presets/captures.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # open-stomp-lib is not on PyPI: install its published wheel, checked against GitHub's SHA-256 for it.
+  OSL_WHEEL: open_stomp_lib-0.7.1-cp39-abi3-manylinux_2_28_x86_64.whl
+  OSL_URL: https://github.com/JackMechem/open-stomp-lib/releases/download/v0.7.1/open_stomp_lib-0.7.1-cp39-abi3-manylinux_2_28_x86_64.whl
+  OSL_SHA256: 9756e37d585874a2a49a797e64b3643846edb8f66fb0b94bfd4c79e05a77346b
+jobs:
+  js:
+    name: JavaScript (smoke + virtual pedal install scenarios)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node web/test/smoke.mjs
+      - run: node web/test/sim_install.mjs
+
+  python:
+    name: Python tests + JS/Python crosscheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install open-stomp-lib (hash-checked) and pytest
+        run: |
+          curl -sSL -o "$OSL_WHEEL" "$OSL_URL"
+          echo "$OSL_SHA256  $OSL_WHEEL" | sha256sum -c
+          pip install "./$OSL_WHEEL" pytest
+      - run: python -m pytest -q tests
+      - name: Rebuild site data and test vectors (must match what is committed)
+        run: |
+          python web/build.py --no-wasm
+          git diff --exit-code -- web/site/data
+      - run: node web/test/crosscheck.mjs
+
+  wasm:
+    name: Build nam.wasm from source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: rustup target add wasm32-unknown-unknown
+      - name: Build (cargo, wasm32-unknown-unknown)
+        run: |
+          cargo build --release --manifest-path web/wasm/Cargo.toml --target wasm32-unknown-unknown --target-dir .build/wasm
+          cp .build/wasm/wasm32-unknown-unknown/release/soran_nam_wasm.wasm web/site/nam.wasm
+      - name: The freshly built module passes the smoke test
+        run: node web/test/smoke.mjs
+
+  virtual-pedal:
+    name: Virtual pedal app (Windows build + self-test)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: ./virtual-pedal/build.ps1 -Arch x64
+        shell: pwsh
+      - name: Self-test (UMP decoding, embedded page files)
+        shell: pwsh
+        run: |
+          $p = Start-Process .build/virtual-pedal/x64/StompShift-Virtual-Pedal.exe -ArgumentList '--selftest','selftest.txt' -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }

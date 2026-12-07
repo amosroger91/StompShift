@@ -1,4 +1,4 @@
-// Gain matching (port of hlx2soran/gain.py). Heuristic: every result says how it was estimated.
+// Gain matching (port of stompshift/gain.py). Heuristic: every result says how it was estimated.
 import { D } from './data.js';
 
 const G = () => D.helix_map.gain;

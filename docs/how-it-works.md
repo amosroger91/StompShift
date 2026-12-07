@@ -18,7 +18,7 @@
                                              ─▶ preset write ─▶ read-back
 ```
 
-The browser app (`web/site/js/`) is a port of the Python package (`hlx2soran/`). A cross-check test runs both on
+The browser app (`web/site/js/`) is a port of the Python package (`stompshift/`). A cross-check test runs both on
 real presets and compares every record, report line and warning (341 checks).
 
 ## Amp mapping
@@ -93,12 +93,23 @@ MIDI.
 
 ### Install guards (all in `web/site/js/pedal.js`)
 
-1. A backup handler must save the target slot (and the amp slot) before the first write, or nothing is written.
-2. The slot's current name on the pedal must equal the name the user confirmed, or nothing is written. The same
+1. The full backup (`backup()`) refuses to finish if any of the 99 presets or any user amp name or data could not
+   be read, so a backup never silently misses something.
+2. Before writing, the target preset, the user amp slot's name and its model data are read fresh from the pedal and
+   kept as an undo record. If any of them can't be read, nothing is written. Cached values are never used: a read
+   that gets no answer clears the cached value instead of keeping the old one.
+3. The slot's current name on the pedal must equal the name the user confirmed, or nothing is written. The same
    applies to the user amp slot.
-3. A capture that needs uploading must be converted first.
-4. The capture upload must read back identically before the preset is written.
-5. The preset is read back after writing and compared.
+4. If other presets use the user amp slot a capture would overwrite, they are listed in the confirm dialog, and the
+   install goes ahead only if exactly those presets were approved.
+5. A capture that needs uploading must be converted first. Every upload frame must be acknowledged.
+6. The capture upload must read back bit for bit (float bit patterns, no tolerance) before the preset is written.
+7. The preset is read back after writing and compared byte for byte.
+8. If anything fails after the first write, StompShift **rolls back**: it rewrites the old preset and the old capture
+   from the undo record, reads both back, selects the original preset, and says whether the pedal is exactly as
+   before or which part could not be restored (then restore the automatic backup with Open Stomp Manager).
+
+Each guard and the rollback are exercised against the virtual pedal's fault switches by `web/test/sim_install.mjs`.
 
 ## Limits
 

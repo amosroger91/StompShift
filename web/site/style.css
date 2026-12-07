@@ -100,3 +100,7 @@ details.toggled > summary { display: none; }
 .big-drop.loaded { padding: 12px 16px; }
 .big-drop.loaded strong { font-size: 1rem; margin-bottom: 2px; }
 .big-drop.loaded strong::before { content: "✓ "; color: var(--good); }
+
+.why-link { color: var(--muted); text-decoration: none; white-space: nowrap; } .why-link:hover { color: var(--accent); }
+@media (max-width: 700px) { .why-link { display: none; } }
+.site-foot { margin: 28px 0 40px; } .site-foot a { color: var(--accent); }

@@ -1,4 +1,4 @@
-# Deploy the hlx2soran web converter (web/site) to GitHub Pages.
+# Deploy the StompShift web app (web/site) to GitHub Pages.
 # Repository setting: Settings > Pages > Source: GitHub Actions.
 # The site is prebuilt and committed (data/*.json, nam.wasm); rebuild locally with
 #   python web/build.py   (needs Rust + wasm32-unknown-unknown for nam.wasm)

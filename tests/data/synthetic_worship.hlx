@@ -1,8 +1,8 @@
 {
- "_comment": "SYNTHETIC test fixture written for hlx2soran's tests (structure follows HX Edit 3.x .hlx files). Not a real preset.",
+ "_comment": "SYNTHETIC test fixture written for stompshift's tests (structure follows HX Edit 3.x .hlx files). Not a real preset.",
  "version": 6,
  "data": {
-  "meta": {"name": "Synthetic Worship", "author": "hlx2soran tests", "application": "HX Edit", "build_sha": "test"},
+  "meta": {"name": "Synthetic Worship", "author": "stompshift tests", "application": "HX Edit", "build_sha": "test"},
   "device": 2162694,
   "tone": {
    "global": {"@tempo": 72},

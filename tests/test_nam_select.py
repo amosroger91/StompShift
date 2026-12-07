@@ -1,5 +1,5 @@
-from hlx2soran import helix_map as H
-from hlx2soran.nam_select import from_pedal, score_name
+from stompshift import helix_map as H
+from stompshift.nam_select import from_pedal, score_name
 
 
 def test_model_number_matching():

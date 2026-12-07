@@ -1,5 +1,5 @@
-from hlx2soran import hlx, soran
-from hlx2soran.translate import Capture, translate
+from stompshift import hlx, soran
+from stompshift.translate import Capture, translate
 
 
 def test_translate_verse(hlx_path):

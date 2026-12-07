@@ -1,15 +1,15 @@
-"""hlx2soran command line.
+"""stompshift command line.
 
-    python -m hlx2soran inspect                      # read-only device report
-    python -m hlx2soran backup                       # read-only full backup (.ospreset + raw JSON)
-    python -m hlx2soran parse FILE.hlx               # show the Helix chain and snapshots
-    python -m hlx2soran captures FILE.hlx            # NAM capture candidates for its amp
-    python -m hlx2soran convert FILE.hlx --song "So Will I" --artist "Hillsong UNITED" [--snapshot 1]
+    python -m stompshift inspect                      # read-only device report
+    python -m stompshift backup                       # read-only full backup (.ospreset + raw JSON)
+    python -m stompshift parse FILE.hlx               # show the Helix chain and snapshots
+    python -m stompshift captures FILE.hlx            # NAM capture candidates for its amp
+    python -m stompshift convert FILE.hlx --song "So Will I" --artist "Hillsong UNITED" [--snapshot 1]
                                     [--capture N | --capture-file PATH | --no-capture] [--slot 99] [--amp-slot 5]
-    python -m hlx2soran library                      # list converted presets
-    python -m hlx2soran show SLUG                    # print a preset's report
-    python -m hlx2soran install SLUG --slot 99 --approve-name "Boutique Bass" [--approve-amp-slot "USER AMP 05"]
-    python -m hlx2soran serve                        # local web UI on http://127.0.0.1:8765
+    python -m stompshift library                      # list converted presets
+    python -m stompshift show SLUG                    # print a preset's report
+    python -m stompshift install SLUG --slot 99 --approve-name "Boutique Bass" [--approve-amp-slot "USER AMP 05"]
+    python -m stompshift serve                        # local web UI on http://127.0.0.1:8765
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _validate(slug: str) -> bool:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="hlx2soran", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="stompshift", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("inspect")
     b = sub.add_parser("backup")

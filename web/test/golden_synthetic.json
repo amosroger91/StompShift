@@ -1,5 +1,5 @@
 {
- "note": "Python hlx2soran results for site/samples/synthetic_worship.hlx (synthetic test preset), written by web/build.py vectors",
+ "note": "Python stompshift results for site/samples/synthetic_worship.hlx (synthetic test preset), written by web/build.py vectors",
  "base_record": "0000000000000000620000004040404040404040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005000000006000102070304050000000000000000000000000000000000000000",
  "cases": [
   {

@@ -242,7 +242,7 @@ fn par_map<T: Send>(n: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     let next = AtomicUsize::new(0);
     let threads = std::thread::available_parallelism().map_or(1, |t| t.get()).clamp(1, 16).min(n.max(1));
     if threads == 1 {
-        // hlx2soran wasm patch: no threads in the browser
+        // stompshift wasm patch: no threads in the browser
         return (0..n).map(&f).collect();
     }
     let mut done: Vec<(usize, T)> = std::thread::scope(|s| {
@@ -945,7 +945,7 @@ pub fn optimise_with_progress(
     Optimised { data: super::convert::upload_data(&g1_ir, &g2_ir), g1_ir, g2_ir, g1_curve, g2_curve, initial_loss, loss }
 }
 
-/// hlx2soran wasm addition: the optimiser's objective for given upload data (lower = the simulated
+/// stompshift wasm addition: the optimiser's objective for given upload data (lower = the simulated
 /// pedal is closer to the model). Used to check browser conversions against native ones.
 pub fn objective(model: &mut Model, data: &[f32]) -> f64 {
     let o = Options::default();

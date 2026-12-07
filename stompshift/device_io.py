@@ -192,7 +192,7 @@ def snapshot_to_ospreset(snap: PedalSnapshot, include_unused_models: bool = True
     return {
         "format": "open-stomp-presets",
         "version": 1,
-        "createdBy": "hlx2soran 0.1 (open-stomp-lib 0.7.1)",
+        "createdBy": "stompshift 0.1 (open-stomp-lib 0.7.1)",
         "created": _dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "device": {"product": snap.product, "firmware": snap.firmware},
         "presets": presets,

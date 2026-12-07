@@ -8,3 +8,7 @@ __pycache__/
 *.nam
 *.ospreset
 node_modules/
+virtual-pedal/app/bin/
+virtual-pedal/app/obj/
+# internal agent working notes
+HANDOFF.md

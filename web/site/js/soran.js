@@ -1,5 +1,5 @@
 // SORAN Dual Stomp (Lite): catalogue, preset records, SysEx framing and uploads.
-// Port of hlx2soran/soran.py plus the parts of open-stomp-lib (MIT OR Apache-2.0) the browser needs:
+// Port of stompshift/soran.py plus the parts of open-stomp-lib (MIT OR Apache-2.0) the browser needs:
 // records.rs, pack.rs, midi.rs (frames/parse/assembler), upload.rs. Records are always patched over a
 // record the pedal sent (live, or from a backup); unknown bytes are kept.
 import { D, pyRound } from './data.js';

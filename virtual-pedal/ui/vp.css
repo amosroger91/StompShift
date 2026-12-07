@@ -1,0 +1,165 @@
+/* StompShift Virtual Pedal: a faithful drawing of the white two-switch modeler with expression pedal (screen,
+   EDIT/MASTER knobs, four function buttons, eight module buttons, two lit footswitches), with neutral marks in
+   place of the maker's logos. */
+body.vp { margin: 0; }
+[hidden] { display: none !important; }
+.vp-top .button, .vp-top button { white-space: nowrap; }
+.vp-top { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+.vp-title { font-weight: 700; letter-spacing: .02em; }
+.vp-why { color: var(--muted); font-size: .86rem; white-space: nowrap; text-decoration: none; } .vp-why:hover { color: var(--accent); }
+.vp-status { margin-left: auto; font-size: .86rem; color: var(--muted); max-width: 60ch; text-align: right; }
+.vp-status.ok { color: #2fb36a; } .vp-status.bad { color: #e0812f; }
+.vp-grid { display: grid; grid-template-columns: minmax(600px, 900px) minmax(320px, 1fr); gap: 22px; padding: 20px; align-items: start; }
+@media (max-width: 1100px) { .vp-grid { grid-template-columns: 1fr; } }
+
+.rig { display: grid; gap: 10px; min-width: 0; }
+.rig .honest { margin: 0; }
+.rig-bar { display: flex; align-items: center; gap: 18px; }
+.rig-bar .cable { margin: 0; }
+.leds { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: .72rem; letter-spacing: .1em; color: var(--muted); }
+.led { width: 8px; height: 8px; border-radius: 50%; background: #55575c; box-shadow: inset 0 1px 2px rgba(0,0,0,.45); margin-left: 8px; }
+.led.on { background: #35c46c; box-shadow: 0 0 7px #35c46c; }
+.led.data.on { background: #ff8a3c; box-shadow: 0 0 7px #ff8a3c; }
+.vp-readout { margin: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ============================================================================================ the unit
+   Drawn in a 1178 x 668 box: twice the pixel grid of the reference photo (589 x 334), so every position below
+   is a photo measurement x 2. vp.js sets `zoom` on .unit to fit the column. */
+.unit-fit { width: 100%; min-width: 0; padding-bottom: 18px; }
+.unit { position: relative; width: 1178px; height: 668px; border-radius: 26px; user-select: none; color: #1c1c1e;
+  font-family: Montserrat, "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(180deg, #f6f6f8 0%, #efeef1 40%, #e9e8ec 100%);
+  box-shadow: 0 18px 40px rgba(0,0,0,.38), inset 0 2px 0 #fff, inset 0 -12px 12px -9px rgba(0,0,0,.16), inset 2px 0 0 #fff; }
+.unit button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* ------------------------------------------------------------------------------------ screen */
+.lcd { position: absolute; left: 60px; top: 46px; width: 300px; height: 242px; border-radius: 18px; background: #030303; overflow: hidden;
+  color: #f2f2f2; font-family: Roboto, "Segoe UI", Arial, sans-serif; box-shadow: 0 0 0 1px #1a1a1a, 0 1px 1px rgba(255,255,255,.9); }
+.lcd::before { content: ""; position: absolute; left: 36px; width: 230px; top: 66px; height: 1px; background: #3b3b3b; }
+.lcd-head { position: absolute; left: 0; right: 0; top: 46px; height: 16px; font-size: 12px; font-weight: 600; line-height: 16px; color: #e9e9e9; }
+.lcd-vol { position: absolute; left: 46px; display: flex; align-items: center; gap: 2px; }
+.lcd-vol svg { width: 12px; height: 12px; }
+.lcd-exp { position: absolute; left: 124px; }
+.lcd-batt { position: absolute; left: 234px; top: 2px; width: 22px; height: 12px; border: 1.5px solid #9a9a9a; border-radius: 2.5px; box-sizing: border-box; }
+.lcd-batt::after { content: ""; position: absolute; right: -4px; top: 3px; width: 2px; height: 4px; background: #9a9a9a; border-radius: 0 1px 1px 0; }
+.lcd-batt i { position: absolute; inset: 1.5px; background: #555; border-radius: 1px; }
+.lcd-batt.on i { background: #3ed43a; }
+.lcd-num { position: absolute; left: 0; right: 0; top: 76px; text-align: center; font-size: 39px; font-weight: 700; line-height: 44px; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.lcd-num.edited::after { content: "*"; color: #ffb35c; position: absolute; margin-left: 2px; font-size: 26px; line-height: 30px; }
+.lcd-name { position: absolute; left: 10px; right: 10px; top: 126px; text-align: center; font-size: 21px; font-weight: 700; line-height: 24px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcd-wire { position: absolute; inset: 0; width: 300px; height: 242px; }
+.lcd-wire path { fill: none; stroke: #8d8d8d; stroke-width: 1.6; }
+.lcd-chain span { position: absolute; width: 35px; height: 16px; border-radius: 4px; background: var(--chip); color: #fff; font-size: 9.5px; font-weight: 700;
+  line-height: 16px; text-align: center; letter-spacing: -.1px; text-shadow: 0 0 1px rgba(0,0,0,.6); }
+.lcd-chain span.off { filter: saturate(.55) brightness(.42); }
+.lcd-overlay { position: absolute; inset: 0; background: rgba(3, 3, 3, .95); display: flex; flex-direction: column; justify-content: center;
+  align-items: center; gap: 12px; font-size: 20px; font-weight: 700; text-align: center; padding: 20px; line-height: 1.25; }
+.lcd-overlay small { font-size: 13px; font-weight: 500; color: #bbb; }
+.lcd-bar { width: 80%; height: 10px; background: #222; border-radius: 5px; overflow: hidden; }
+.lcd-bar i { display: block; height: 100%; width: 0; background: #e8e41f; transition: width .1s; }
+.lcd.flash { animation: flash .5s; }
+@keyframes flash { 50% { box-shadow: inset 0 0 40px rgba(232,228,31,.65); } }
+
+/* ------------------------------------------------------------------------------------ wordmark (neutral: no maker logos) */
+.logo { position: absolute; left: 432px; top: 32px; width: 340px; height: 74px; }
+.logo-mark { position: absolute; left: 0; top: 2px; width: 50px; height: 58px; }
+.logo-mark text { font: 800 9px "Arial Black", Arial, sans-serif; fill: #111; letter-spacing: .2px; }
+.logo-sep { position: absolute; left: 60px; top: 4px; width: 6px; height: 64px; }
+.logo-sep path { fill: none; stroke: #222; stroke-width: 1; }
+.logo-word { position: absolute; left: 78px; top: 8px; font: 900 37px/1 "Arial Black", "Segoe UI Black", Arial, sans-serif; letter-spacing: .5px; color: #111; transform: scaleX(.9); transform-origin: 0 0; }
+.logo-word .chev { font-weight: 400; font-family: Arial, sans-serif; margin: 0 1px; position: relative; top: -3px; }
+.logo-sub { position: absolute; left: 96px; top: 54px; font: 700 8.6px/1 Arial, sans-serif; letter-spacing: 1px; color: #222; }
+
+/* ------------------------------------------------------------------------------------ knobs */
+.knob-wrap { position: absolute; top: 117px; width: 120px; display: grid; justify-items: center; gap: 14px; font-size: 15px; font-weight: 700; letter-spacing: .8px; line-height: 16px; }
+.kw-edit { left: 450px; } .kw-master { left: 626px; }
+.unit .knob { width: 88px; height: 88px; border-radius: 50%; position: relative;
+  background: radial-gradient(circle at 50% 46%, #141414 0 58%, #080808 66%, transparent 67%),
+    repeating-conic-gradient(#000 0 2.5deg, #262626 2.5deg 5deg);
+  box-shadow: 0 7px 12px rgba(0,0,0,.28), 0 2px 3px rgba(0,0,0,.35), inset 0 2px 2px rgba(255,255,255,.08); }
+.knob::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle at 40% 30%, rgba(255,255,255,.07), transparent 60%); }
+.knob i { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #f4f4f4; z-index: 1;
+  transform: rotate(var(--a, 0deg)) translateY(-28px); transition: transform .08s; }
+
+/* ------------------------------------------------------------------------------------ function buttons */
+.func { position: absolute; left: 410px; top: 252px; display: grid; grid-template-columns: repeat(4, 42px); column-gap: 12px; }
+.func button, .mods button { display: grid; justify-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: .6px; line-height: 12px; }
+.func .key { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; color: #3b3e3d;
+  background: linear-gradient(180deg, #222423, #131514); box-shadow: 0 2px 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); color: #393c3b; }
+.func .key svg { width: 26px; height: 26px; fill: currentColor; }
+.func .lbl, .mods .lbl, .knob-wrap > span, .tuner span, .bracket text { -webkit-text-stroke: .35px currentColor; }
+.func button:active .key, .mods button:active .key { transform: translateY(1.5px); box-shadow: 0 0 1px rgba(0,0,0,.4); }
+
+.bracket { position: absolute; top: 327px; width: 120px; height: 12px; overflow: visible; }
+.bracket path { fill: #1c1c1e; }
+.bracket text { font: 700 10px Montserrat, "Segoe UI", Arial, sans-serif; letter-spacing: .8px; fill: #1c1c1e; }
+.br-loop { left: 409px; } .br-drum { left: 580px; }
+
+/* ------------------------------------------------------------------------------------ module buttons */
+.mods { position: absolute; left: 58px; top: 346px; display: grid; grid-template-columns: repeat(8, 58px); column-gap: 27px; }
+.mods button { gap: 8px; font-size: 10.5px; }
+.mods .key { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; color: #6f6920;
+  background: linear-gradient(180deg, #0b0b0b, #000); box-shadow: 0 3px 4px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.07); }
+.mods .key svg { width: 41px; height: 41px; transition: filter .15s; }
+.mods button.on .key { color: #f3e21a; }
+.mods button.on .key svg { filter: drop-shadow(0 0 2px rgba(243,226,26,.45)); }
+
+/* ------------------------------------------------------------------------------------ footswitches */
+.fsw { position: absolute; top: 483px; width: 126px; height: 126px; }
+.fsw-a-pos { left: 123px; } .fsw-b-pos { left: 521px; }
+.unit .fsw-btn { position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, #cfd0d3 0 40px, #f1f1f3 41px 43px, #dcdcdf 44px 57px, #b3b4b8 60px, #8f9095 63px);
+  box-shadow: 0 4px 8px rgba(0,0,0,.18), inset 0 0 0 1px rgba(0,0,0,.12); }
+.fsw .ring { position: absolute; inset: 0; width: 126px; height: 126px; transform: rotate(-90deg); pointer-events: none; }
+.fsw .arc { fill: none; stroke: #d6d6cf; stroke-width: 12; stroke-linecap: round;
+  stroke-dasharray: 80.7 37 42 37 80.7 37; stroke-dashoffset: -18.5; transition: stroke .15s, filter .15s; }
+.fsw-btn.lit .arc { stroke: #ecf33b; filter: drop-shadow(0 0 3px rgba(236,243,59,.8)); }
+.fsw-btn.press .arc { stroke: #fbffb0; filter: drop-shadow(0 0 6px rgba(236,243,59,1)); }
+/* chrome nut with the switch's dome actuator */
+.nut { position: absolute; left: 50%; top: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%;
+  background: conic-gradient(from 10deg, #fafafa, #a3a5aa 12%, #eeeeef 25%, #7d7f84 40%, #f4f4f5 52%, #9fa1a6 66%, #e2e2e4 80%, #8a8c91 90%, #fafafa);
+  box-shadow: 0 1px 2px rgba(0,0,0,.4), inset 0 0 0 1px rgba(0,0,0,.22); }
+.nut::before { content: ""; position: absolute; inset: 7px; border-radius: 50%;
+  background: conic-gradient(from 220deg, #c9cacd, #505257, #f3f3f4, #9a9ca1, #d9dadd, #5d5f64, #c9cacd); box-shadow: inset 0 0 0 1px rgba(0,0,0,.28); }
+.nut::after { content: ""; position: absolute; left: 8px; top: 12px; width: 62px; height: 62px; border-radius: 50%;
+  background: radial-gradient(ellipse 70% 45% at 50% 22%, #2e2f33 0 55%, transparent 75%), linear-gradient(172deg, #9a9ca1 0%, #5b5d62 30%, #e4e5e8 55%, #ffffff 74%, #c8c9cd 100%);
+  box-shadow: 0 3px 4px rgba(0,0,0,.35), inset 0 0 0 1px rgba(0,0,0,.25), inset 0 -2px 3px rgba(255,255,255,.6); }
+.fsw-btn:active .nut { transform: translateY(2px) scale(.985); }
+
+.tuner { position: absolute; left: 269px; top: 533px; width: 226px; height: 74px; }
+.tuner svg { width: 226px; height: 26px; }
+.tuner .tl { stroke: #2a2a2c; stroke-width: 1.6; }
+.tuner .fork { fill: none; stroke: #1c1c1e; stroke-width: 2.2; }
+.tuner .sq { fill: none; stroke: #1c1c1e; stroke-width: 1.2; }
+.tuner span { position: absolute; left: 0; right: 0; top: 50px; text-align: center; font-size: 12.5px; font-weight: 700; letter-spacing: .8px; }
+
+/* ------------------------------------------------------------------------------------ expression pedal */
+.exp-house { position: absolute; left: 842px; top: 0; width: 336px; height: 668px; border-radius: 22px 26px 26px 22px;
+  background: linear-gradient(90deg, #e4e4e7 0%, #f1f1f3 6%, #f8f8fa 50%, #fdfdfd 100%);
+  box-shadow: -7px 0 12px -6px rgba(0,0,0,.18), inset 1px 0 0 rgba(0,0,0,.05), inset 0 -10px 10px -8px rgba(0,0,0,.12); }
+.tread { position: absolute; left: 26px; top: 32px; width: 286px; height: 626px; border-radius: 14px; overflow: hidden; cursor: ns-resize;
+  --t: 0;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,calc(.05 - var(--t) * .05)), rgba(0,0,0,calc(var(--t) * .25))),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg stroke='%23111' stroke-width='5' stroke-linecap='round' fill='none'%3E%3Cpath d='M-8 -8 L22 22 M34 34 L80 80' /%3E%3Cpath d='M28 -8 L44 8 M54 18 L80 44 M-8 28 L10 46' /%3E%3Cpath d='M44 -4 L50 2 M62 62 L66 66' /%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px 72px,
+    #262626;
+  box-shadow: inset 0 0 0 2px #151515, inset 0 3px 4px rgba(255,255,255,.06), 0 1px 1px rgba(0,0,0,.4); }
+.tread::before { content: ""; position: absolute; left: 34px; right: 34px; top: 268px; height: 26px; border-top: 2px solid #161616;
+  border-left: 2px solid transparent; border-right: 2px solid transparent; transform: perspective(60px) rotateX(20deg); opacity: .8; }
+.tread-mark { position: absolute; left: 0; right: 0; top: 290px; text-align: center; font: 900 25px/1 "Arial Black", Arial, sans-serif; letter-spacing: 1px;
+  color: #141414; text-shadow: 0 1px 0 #333, 0 -1px 0 #0b0b0b; background: #262626; margin: 0 30px; padding: 6px 0; }
+.tread input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; }
+
+/* side panels */
+.side .card { margin: 0 0 12px; }
+.side input[type=search] { width: 100%; margin: 6px 0; }
+.vp-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 7px; }
+.vp-list .it { display: flex; gap: 8px; align-items: baseline; padding: 5px 10px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: .86rem; }
+.vp-list .it:last-child { border-bottom: 0; }
+.vp-list .it b { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 2.6em; }
+.vp-list .it.cur { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.vp-list .it.new b::after { content: " ●"; color: var(--accent); }
+.vp-list .it .r { margin-left: auto; color: var(--muted); font-size: .78rem; }
+.faults label.check { margin: 6px 0; font-size: .88rem; }
+.vp-log { max-height: 300px; overflow: auto; font-size: .74rem; margin: 8px 0 0; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 8px; white-space: pre-wrap; }

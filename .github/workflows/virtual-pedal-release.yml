@@ -1,0 +1,47 @@
+# Build StompShift-Virtual-Pedal.exe and publish it as a GitHub release asset.
+# Push a tag like  virtual-pedal-v0.1.0  (or run manually with a tag name).
+# The site links to  releases/latest/download/StompShift-Virtual-Pedal.exe
+name: Virtual pedal release
+on:
+  push:
+    tags: ['virtual-pedal-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create (e.g. virtual-pedal-v0.1.0)
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: ./virtual-pedal/build.ps1 -Arch x64
+        shell: pwsh
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process .build/virtual-pedal/x64/StompShift-Virtual-Pedal.exe -ArgumentList '--selftest','selftest.txt' -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          Copy-Item .build/virtual-pedal/x64/StompShift-Virtual-Pedal.exe StompShift-Virtual-Pedal.exe
+          $hash = (Get-FileHash StompShift-Virtual-Pedal.exe -Algorithm SHA256).Hash.ToLower()
+          $notes = @"
+          StompShift Virtual Pedal for Windows 11 (x64): a simulator of the pedal's USB-MIDI protocol with a clickable pedal and screen,
+          so you can try StompShift before buying the hardware. It makes no sound.
+
+          On first start it checks for Microsoft's Windows MIDI Services runtime and offers to install it (Windows asks for admin rights).
+          Unsigned build: Windows SmartScreen may warn; choose "More info" > "Run anyway" if you trust this repository.
+
+          SHA-256: $hash
+          "@
+          gh release create $env:TAG StompShift-Virtual-Pedal.exe --title "Virtual Pedal $($env:TAG -replace 'virtual-pedal-','')" --notes $notes

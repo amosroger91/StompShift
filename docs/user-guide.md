@@ -11,7 +11,7 @@ StompShift runs entirely in your browser. Your presets, captures and pedal backu
 3. **Click the preset you want to replace.**
 4. **Click Replace.** Confirm the dialog, and you're done.
 
-StompShift does the rest: it saves a full backup of the pedal, converts the capture, writes the preset and reads it
+StompShift does the rest: it reads a full backup of the pedal (you can download it afterwards), converts the capture, writes the preset and reads it
 back to check it.
 
 ## What you need
@@ -61,7 +61,8 @@ All 99 presets on the pedal are listed by name. Use the search box to find one, 
 The big button says exactly what will happen, for example *Replace P12 "Boutique Bass" with "So Will I"*. Click it and
 confirm. StompShift then:
 
-1. downloads a **full backup** of the pedal (the first time in a session),
+1. reads a **full backup** of the pedal (the first time in a session). It stays in the page: after the install,
+   **Download full backup** and **Download the replaced preset** save it if you want it,
 2. converts the capture for the pedal (about half a minute),
 3. writes the capture into a user amp slot and the preset into the slot you picked,
 4. **reads everything back** and checks it matches.

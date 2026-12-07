@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why StompShift exists: built in service of Jesus Christ</title>
+<meta name="description" content="StompShift was built to let small churches use the internet's Helix worship presets on a pedal that costs about $70.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#151517">
+<meta property="og:title" content="Why StompShift exists">
+<meta property="og:description" content="Built in service of Jesus Christ, for small churches: Helix worship tones on a $70 pedal.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .why { max-width: 760px; margin: 0 auto; padding: 8px 20px 60px; }
+  .why .hero { text-align: center; padding: 46px 0 18px; }
+  .why .hero h1 { font-size: clamp(1.7rem, 4.4vw, 2.5rem); line-height: 1.15; margin: 0 0 14px; letter-spacing: -.01em; }
+  .why .hero p { color: var(--muted); font-size: 1.1rem; max-width: 56ch; margin: 0 auto; }
+  .why h2 { font-size: 1.3rem; margin: 40px 0 12px; display: block; }
+  .why p, .why li { font-size: 1.04rem; line-height: 1.7; }
+  .why a { color: var(--accent); }
+  .why blockquote { margin: 18px 0; padding: 14px 18px; border-left: 4px solid var(--accent); background: var(--card); border-radius: 0 10px 10px 0; }
+  .why blockquote p { margin: 0; font-size: 1.06rem; }
+  .why blockquote cite { display: block; margin-top: 6px; font-style: normal; font-size: .86rem; color: var(--muted); }
+  .why .verse-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  @media (max-width: 720px) { .why .verse-grid { grid-template-columns: 1fr; } }
+  .why .sites { list-style: none; padding: 0; }
+  .why .sites li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .why .sites .tag { margin-left: 8px; }
+  .why .free { background: var(--good-bg); color: var(--good); } .why .paid { background: var(--warn-bg); color: var(--warn); }
+  .why .chart { margin: 22px 0; padding: 18px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .why .chart figcaption { margin-bottom: 14px; font-size: .98rem; }
+  .why .bar-row { display: grid; grid-template-columns: 11.5em 1fr 4.6em; align-items: center; gap: 12px; padding: 7px 0; cursor: default; }
+  .why .bar-label { font-size: .95rem; }
+  .why .bar-val, .why .items td:last-child { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .why .bar-track { position: relative; height: 24px; border-bottom: 1px solid var(--line); }
+  .why .bar-track i { position: absolute; left: 0; top: 2px; bottom: 2px; width: max(var(--w), 3px); background: var(--muted); border-radius: 0 4px 4px 0; opacity: .55; transition: opacity .15s; }
+  .why .bar-row.us .bar-track i { background: var(--accent); opacity: 1; }
+  .why .bar-row.us .bar-label, .why .bar-row.us .bar-val { color: var(--ink); font-weight: 700; }
+  .why .bar-row:hover .bar-track i { opacity: .8; } .why .bar-row.us:hover .bar-track i { opacity: 1; }
+  @media (max-width: 560px) { .why .bar-row { grid-template-columns: 1fr 4.6em; } .why .bar-label { grid-column: 1 / -1; } }
+  .why .items { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  .why .items th { text-align: left; font-weight: 400; padding: 6px 10px 6px 0; }
+  .why .items td { padding: 6px 0; }
+  .why .items td:nth-child(2) { width: 32%; padding-right: 12px; }
+  .why .items tbody tr { border-bottom: 1px solid var(--line); }
+  .why .items tfoot th, .why .items tfoot td { font-weight: 700; padding-top: 10px; }
+  .why .mini { display: block; height: 10px; }
+  .why .mini i { display: block; height: 100%; width: max(var(--w), 3px); background: var(--muted); opacity: .55; border-radius: 0 4px 4px 0; }
+  @media (max-width: 560px) { .why .items td:nth-child(2) { display: none; } }
+  .why .picto-row { display: grid; grid-template-columns: 10.5em 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .why .picto-row:last-of-type { border-bottom: 0; }
+  .why .picto-head b { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .why .picto-head span { display: block; }
+  .why .picto { display: flex; flex-wrap: wrap; gap: 3px; }
+  .why .picto i { width: 13px; height: 13px; border-radius: 3px; background: var(--muted); opacity: .55; }
+  .why .picto-row.us .picto i { background: var(--accent); opacity: 1; }
+  @media (max-width: 560px) { .why .picto-row { grid-template-columns: 1fr; } }
+  .why .chart-note { margin: 12px 0 0; }
+  .tip { position: fixed; z-index: 20; max-width: 280px; padding: 8px 11px; border-radius: 8px; font-size: .86rem; line-height: 1.4;
+    background: var(--ink); color: var(--bg); pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .why .end { text-align: center; margin-top: 46px; }
+  .why .end .row { justify-content: center; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1 class="brand"><a href="./"><picture>
+      <source srcset="assets/logo.png" media="(prefers-color-scheme: dark)">
+      <img src="assets/logo-light.png" alt="StompShift" width="160" height="35">
+    </picture></a><span class="sub">Why it exists</span></h1>
+    <a class="button" href="./">Open StompShift</a>
+  </div>
+</header>
+
+<main class="why">
+  <section class="hero">
+    <h1>Built in service of Jesus&nbsp;Christ</h1>
+    <p>StompShift is a free tool for small churches. It lets a pedal that costs about $70 use the huge library of
+      worship guitar presets made for the Line&nbsp;6 Helix.</p>
+  </section>
+
+  <blockquote>
+    <p>“Whatever you do, in word or in deed, do all in the name of the Lord Jesus, giving thanks to God the Father
+      through him.”</p>
+    <cite>Colossians 3:17</cite>
+  </blockquote>
+
+  <h2>Why I built it</h2>
+  <p>I built StompShift for the Lord, and for the guitar player in a small church who has a heart to serve and not
+    much budget.</p>
+  <p>Worship music today has a sound. Songs are written and recorded with particular amps and effects, and a
+    congregation hears them that way all week. Getting close to that sound has usually meant a lot of money: boutique
+    amps and pedalboards that cost thousands of dollars, or a Line&nbsp;6 Helix, which sells for roughly $1,300 to
+    $1,800. For a church of forty people with a small budget, that kind of money goes to rent, missions and the people
+    in the pews, and it should.</p>
+  <p>Meanwhile there are thousands of Helix presets online. Worship guitarists have built and shared presets for
+    nearly every song a church might sing, with each part of the song set up and ready to go. That work is a gift to
+    the whole church, but until now it only helped the people who could afford a Helix.</p>
+  <p>The SORAN Dual Stomp is a small modeler that costs about $70. It has amps, cabinets, drive, modulation, delay
+    and reverb, and it can load NAM amp captures. But it couldn't read a single Helix preset. StompShift bridges the
+    two. My hope is simple: <strong>that a small church can spend $70 and still use the whole internet full of Helix
+    worship presets</strong>, so the person serving on guitar can spend less time and money chasing a tone and more
+    time leading people to worship Jesus.</p>
+
+  <h2>What it costs to chase one tone</h2>
+  <p>Say the song your church loves was recorded through a boutique amp and a board of high-end pedals, and you want
+    to get close. Here is an extreme, but real, example of what that costs three different ways.</p>
+
+  <figure class="chart" aria-labelledby="c1-title">
+    <figcaption id="c1-title"><strong>Total cost to get the tone</strong> <span class="muted">· approximate new US prices</span></figcaption>
+    <div class="bars" id="cost-bars">
+      <div class="bar-row" data-tip="Boutique amp, two flagship pedals, drives, pedalboard and a mic: about $7,458">
+        <span class="bar-label">Traditional amp rig</span>
+        <span class="bar-track"><i style="--w:100%"></i></span><span class="bar-val">$7,458</span></div>
+      <div class="bar-row" data-tip="Line 6 Helix Floor: about $1,500 (street prices run $1,300 to $1,800 by model)">
+        <span class="bar-label">Line 6 Helix</span>
+        <span class="bar-track"><i style="--w:20.1%"></i></span><span class="bar-val">$1,500</span></div>
+      <div class="bar-row us" data-tip="SORAN Dual Stomp about $70, StompShift free">
+        <span class="bar-label">SORAN + StompShift</span>
+        <span class="bar-track"><i style="--w:0.94%"></i></span><span class="bar-val">$70</span></div>
+    </div>
+    <p class="chart-note small muted">Same scale for all three bars. The $70 bar really is that small.</p>
+  </figure>
+
+  <figure class="chart" aria-labelledby="c2-title">
+    <figcaption id="c2-title"><strong>Where $7,458 goes in the traditional rig</strong></figcaption>
+    <table class="items">
+      <tbody>
+        <tr data-tip="A hand-wired boutique 2x12 combo of the kind heard on many worship records"><th>Boutique tube amp (Matchless DC-30 class)</th><td><span class="mini"><i style="--w:60.4%"></i></span></td><td>$4,500</td></tr>
+        <tr data-tip="Strymon BigSky MX, list price $679"><th>Flagship reverb (Strymon BigSky MX)</th><td><span class="mini"><i style="--w:9.1%"></i></span></td><td>$679</td></tr>
+        <tr data-tip="Strymon TimeLine MX, launch price $679"><th>Flagship delay (Strymon TimeLine MX)</th><td><span class="mini"><i style="--w:9.1%"></i></span></td><td>$679</td></tr>
+        <tr data-tip="Three boutique overdrive and boost pedals at about $300 each"><th>Three boutique drive pedals</th><td><span class="mini"><i style="--w:12.1%"></i></span></td><td>$900</td></tr>
+        <tr data-tip="Pedalboard, isolated power supply, patch cables"><th>Pedalboard, power and cables</th><td><span class="mini"><i style="--w:8.1%"></i></span></td><td>$600</td></tr>
+        <tr data-tip="A dynamic microphone to put the amp through the church PA"><th>Microphone for the amp</th><td><span class="mini"><i style="--w:1.3%"></i></span></td><td>$100</td></tr>
+      </tbody>
+      <tfoot><tr><th>Total</th><td></td><td>$7,458</td></tr></tfoot>
+    </table>
+  </figure>
+
+  <figure class="chart" aria-labelledby="c3-title">
+    <figcaption id="c3-title"><strong>The same money, counted in $70 pedals</strong></figcaption>
+    <div class="picto-row"><div class="picto-head"><b>106</b> pedals<span class="muted small">for one traditional rig</span></div>
+      <div class="picto" data-n="106" data-tip="$7,458 ÷ $70 ≈ 106 SORAN pedals"></div></div>
+    <div class="picto-row"><div class="picto-head"><b>21</b> pedals<span class="muted small">for one Helix</span></div>
+      <div class="picto" data-n="21" data-tip="$1,500 ÷ $70 ≈ 21 SORAN pedals"></div></div>
+    <div class="picto-row us"><div class="picto-head"><b>1</b> pedal<span class="muted small">is all StompShift needs</span></div>
+      <div class="picto" data-n="1" data-tip="One SORAN Dual Stomp, about $70"></div></div>
+    <p class="chart-note small muted">One square = one $70 pedal. For the price of one boutique rig, you could put a
+      pedal in the hands of more than a hundred guitar players in small churches.</p>
+  </figure>
+  <p class="small muted">Prices are approximate US prices at the time of writing (December 2026), rounded, and they
+    change often. The rig is an illustration, not a shopping list. Presets cost the same either way, and many are free.</p>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+
+  <blockquote>
+    <p>“Indeed, who despises the day of small things?”</p>
+    <cite>Zechariah 4:10</cite>
+  </blockquote>
+
+  <h2>How it was built</h2>
+  <ul>
+    <li><strong>Free and open source.</strong> StompShift costs nothing and its code is public under the MIT license.
+      It stands on other people's freely shared work, especially
+      <a href="https://github.com/JackMechem/open-stomp-lib" rel="noopener">open-stomp-lib</a> and
+      <a href="https://github.com/adman234/helix-viewer" rel="noopener">helix-viewer</a>.</li>
+    <li><strong>Nothing to sign up for.</strong> It runs in your web browser. Your presets and recordings never leave
+      your computer.</li>
+    <li><strong>Built for Sunday morning.</strong> A pedal you rely on in a service should never be put at risk.
+      StompShift backs up the pedal before it writes, reads back everything it writes, and puts things back the way
+      they were if anything goes wrong.</li>
+    <li><strong>Tested without risking anyone's pedal.</strong> The free
+      <a href="https://github.com/amosroger91/StompShift/releases/latest/download/StompShift-Virtual-Pedal.exe">Virtual
+      Pedal</a> for Windows acts like the real pedal over USB, so the whole process can be tried from start to finish
+      before you buy anything.</li>
+  </ul>
+
+  <h2>Honest expectations</h2>
+  <p>A $70 pedal is not a Helix, and StompShift says so plainly. The SORAN has one block of each type, so a preset
+    with two delays keeps only one. The pedal plays an approximation of a NAM capture. StompShift lists every
+    difference it had to make, so you know exactly what changed and can adjust by ear. For most songs on most Sundays,
+    that gets a small church much closer to the sound than it could get before.</p>
+
+  <h2>Where to find worship Helix presets</h2>
+  <p>A few good places to start. Some are free, some are paid; all of them are made by people who serve the church
+    with their gifts.</p>
+  <ul class="sites">
+    <li><a href="https://worshiptutorials.com/" rel="noopener"><strong>Worship Tutorials</strong></a>
+      <span class="tag free">free</span><span class="tag paid">paid</span><br>
+      A free Helix bundle, plus song-specific presets for popular worship songs.</li>
+    <li><a href="https://www.praisecharts.com/patches" rel="noopener"><strong>PraiseCharts</strong></a>
+      <span class="tag free">free</span><span class="tag paid">paid</span><br>
+      Song-specific Helix patches next to their charts, with some songs free.</li>
+    <li><a href="https://www.multitracks.com/" rel="noopener"><strong>MultiTracks.com</strong></a>
+      <span class="tag paid">paid</span><br>
+      Helix and HX Stomp worship packs, including song-specific patch volumes and full worship rigs.</li>
+    <li><a href="https://shop-us.line6.com/marketplace/the-worship-bundle" rel="noopener"><strong>Line 6 Marketplace:
+      The Worship Bundle</strong></a> <span class="tag paid">paid</span><br>
+      Line 6's own collection of 14 presets for worship and praise.</li>
+    <li><a href="https://line6.com/customtone/" rel="noopener"><strong>Line 6 CustomTone</strong></a>
+      <span class="tag free">free</span><br>
+      Line 6's community library of user-shared presets. Search for a song or an artist. It needs a Line 6 account
+      with a registered product.</li>
+    <li><a href="https://www.tone3000.com/" rel="noopener"><strong>TONE3000</strong></a>
+      <span class="tag free">free</span><br>
+      Free NAM captures of real amps. StompShift can search it to find a capture that matches a preset's amp.</li>
+  </ul>
+  <p class="note warn">Please honor the people who made these. If you buy a preset, read its license: some sellers
+    license a preset to one Helix unit, and that may not cover converting it for another device. Ask the seller when
+    in doubt, and never share paid presets.</p>
+
+  <h2>What Scripture says about making music for God</h2>
+  <div class="verse-grid">
+    <blockquote>
+      <p>“Sing to him a new song. Play skillfully with a shout of joy!”</p>
+      <cite>Psalm 33:3</cite>
+    </blockquote>
+    <blockquote>
+      <p>“Sing to Yahweh a new song! Sing to Yahweh, all the earth.”</p>
+      <cite>Psalm 96:1</cite>
+    </blockquote>
+    <blockquote>
+      <p>“Make a joyful noise to Yahweh, all the earth! Burst out and sing for joy, yes, sing praises! Sing praises to
+        Yahweh with the harp, with the harp and the voice of melody.”</p>
+      <cite>Psalm 98:4–5</cite>
+    </blockquote>
+    <blockquote>
+      <p>“Praise him with stringed instruments and flute! Praise him with loud cymbals! Praise him with resounding
+        cymbals! Let everything that has breath praise Yah! Praise Yah!”</p>
+      <cite>Psalm 150:4–6</cite>
+    </blockquote>
+    <blockquote>
+      <p>“Let the word of Christ dwell in you richly; in all wisdom teaching and admonishing one another with psalms,
+        hymns, and spiritual songs, singing with grace in your heart to the Lord.”</p>
+      <cite>Colossians 3:16</cite>
+    </blockquote>
+    <blockquote>
+      <p>“Speaking to one another in psalms, hymns, and spiritual songs; singing and making melody in your heart to the
+        Lord; giving thanks always concerning all things in the name of our Lord Jesus Christ to God, even the
+        Father.”</p>
+      <cite>Ephesians 5:19–20</cite>
+    </blockquote>
+  </div>
+  <blockquote>
+    <p>“When the trumpeters and singers were as one, to make one sound to be heard in praising and thanking Yahweh;
+      and when they lifted up their voice with the trumpets and cymbals and instruments of music, and praised Yahweh,
+      saying, ‘For he is good, for his loving kindness endures forever!’ then the house was filled with a cloud, even
+      Yahweh’s house, so that the priests could not stand to minister by reason of the cloud; for Yahweh’s glory
+      filled God’s house.”</p>
+    <cite>2 Chronicles 5:13–14</cite>
+  </blockquote>
+
+  <h2>On serving, giving and small beginnings</h2>
+  <blockquote>
+    <p>“And whatever you do, work heartily, as for the Lord and not for men, knowing that from the Lord you will
+      receive the reward of the inheritance; for you serve the Lord Christ.”</p>
+    <cite>Colossians 3:23–24</cite>
+  </blockquote>
+  <blockquote>
+    <p>“As each has received a gift, employ it in serving one another, as good managers of the grace of God in its
+      various forms.”</p>
+    <cite>1 Peter 4:10</cite>
+  </blockquote>
+  <blockquote>
+    <p>“A poor widow came and she cast in two small brass coins … ‘Most certainly I tell you, this poor widow gave more
+      than all those who are giving into the treasury, for they all gave out of their abundance, but she, out of her
+      poverty, gave all that she had to live on.’”</p>
+    <cite>Mark 12:42–44</cite>
+  </blockquote>
+  <blockquote>
+    <p>“Whether therefore you eat or drink, or whatever you do, do all to the glory of God.”</p>
+    <cite>1 Corinthians 10:31</cite>
+  </blockquote>
+
+  <p>God does not need our gear. He has always delighted in the offering of a willing heart, whether it comes from a
+    cathedral or a rented storefront. If StompShift helps one small church worship Him with a little more joy and a
+    little less worry about tone, it has done what it was made for.</p>
+  <p><strong>To God be the glory.</strong></p>
+
+  <div class="end">
+    <div class="row">
+      <a class="button" href="./">Open StompShift</a>
+      <a class="button secondary" href="https://github.com/amosroger91/StompShift/releases/latest/download/StompShift-Virtual-Pedal.exe">Get the Virtual Pedal</a>
+      <a class="button secondary" href="https://github.com/amosroger91/StompShift" rel="noopener">Source on GitHub</a>
+    </div>
+    <p class="small muted">Scripture quotations are from the World English Bible (public domain).<br>
+      StompShift is not affiliated with Line 6, SORAN/JOYO, TONE3000 or any preset seller named here.</p>
+  </div>
+</main>
+<script>
+// pictograms: one square per $70 pedal; hover tooltips on every mark (data-tip)
+document.querySelectorAll('.picto').forEach((el) => { el.innerHTML = '<i></i>'.repeat(+el.dataset.n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.dataset.tip); });
+const tip = document.getElementById('tip');
+document.querySelectorAll('[data-tip]').forEach((el) => {
+  el.addEventListener('pointermove', (e) => { tip.textContent = el.dataset.tip; tip.hidden = false;
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 16) + 'px'; });
+  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+});
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 // Terms: download only what the user picks, no bulk downloads, no redistribution, keep attribution and license.
 // Needs a client id registered with TONE3000 for this site's address (redirect URI = this page).
 export const API = 'https://www.tone3000.com/api/v1';
-const LS = 'hlx2soran.tone3000';
+const LS = 'hlx2soran.tone3000';   // storage key kept from the old name so saved logins survive
 
 export function searchUrl(query) { return `https://www.tone3000.com/search?query=${encodeURIComponent(query)}`; }
 

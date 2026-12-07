@@ -2,7 +2,7 @@
 
 1. Export the shared data the JS reads, from the same sources the Python tool uses:
    - data/catalog.json      SORAN models/params (open_stomp.catalog, verified on hardware by open-stomp-lib)
-   - data/helix_map.json    Helix -> real gear -> SORAN tables + gain-matching tables (hlx2soran)
+   - data/helix_map.json    Helix -> real gear -> SORAN tables + gain-matching tables (stompshift)
    - data/helix_models.json, soran_tables.json, soran_calibration.json (copied)
 2. Build the NAM WebAssembly module (web/wasm, needs Rust + the wasm32-unknown-unknown target) unless --no-wasm.
 3. Write web/test/vectors.json: Python results on the test presets, which test/crosscheck.mjs compares
@@ -26,11 +26,11 @@ sys.path.insert(0, str(PKG_ROOT))
 
 from open_stomp import Module, Preset  # noqa: E402
 
-from hlx2soran import gain, helix_map as H  # noqa: E402
+from stompshift import gain, helix_map as H  # noqa: E402
 
 SITE = WEB / "site"
 DATA_OUT = SITE / "data"
-DATA_IN = PKG_ROOT / "hlx2soran" / "data"
+DATA_IN = PKG_ROOT / "stompshift" / "data"
 
 
 def export_catalog() -> dict:
@@ -50,7 +50,7 @@ def export_catalog() -> dict:
 
 def export_helix_map() -> dict:
     return {
-        "source": "hlx2soran helix_map.py / gain.py",
+        "source": "stompshift helix_map.py / gain.py",
         "amps": {k: dataclasses.asdict(v) for k, v in H.AMPS.items()},
         "cab_keywords": H.CAB_KEYWORDS, "legacy_mic": {str(k): v for k, v in H.LEGACY_MIC.items()},
         "drives": {k: {"target": t, "real": r, "confidence": c, "params": p} for k, (t, r, c, p) in H.DRIVES.items()},
@@ -84,8 +84,8 @@ def test_base_record() -> bytes:
 
 
 def export_vectors(folders: list[Path]) -> None:
-    from hlx2soran import hlx, soran, translate
-    from hlx2soran.translate import Capture
+    from stompshift import hlx, soran, translate
+    from stompshift.translate import Capture
     base = test_base_record()
     files = [PKG_ROOT / "tests" / "data" / "synthetic_worship.hlx"]
     for f in folders:

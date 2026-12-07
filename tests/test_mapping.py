@@ -1,8 +1,8 @@
 """The mapping tables may only name real models/parameters on both sides."""
 from open_stomp import Module
 
-from hlx2soran import helix_map as H
-from hlx2soran.hlx import model_db
+from stompshift import helix_map as H
+from stompshift.hlx import model_db
 
 
 def test_every_helix_guitar_amp_is_mapped():

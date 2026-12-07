@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- StompShift Virtual Pedal: a WebView2 window around ../ui (the pedal simulator and its screen) plus a
+       Windows MIDI Services virtual device, so StompShift in Chrome/Edge sees a USB-MIDI "STOMPBOX" port.
+       Build with ../build.ps1, which fetches the pinned Windows.Devices.Midi2 package first. -->
+  <PropertyGroup Label="Globals">
+    <WebView2EnableCsWinRTProjection>False</WebView2EnableCsWinRTProjection>
+    <WebView2WinRTWrapSystemTypes>False</WebView2WinRTWrapSystemTypes>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.26100.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.26100.0</SupportedOSPlatformVersion>
+    <WindowsSDKPackageVersion>10.0.26100.57</WindowsSDKPackageVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>StompShift.VirtualPedal</RootNamespace>
+    <AssemblyName>StompShift-Virtual-Pedal</AssemblyName>
+    <Product>StompShift Virtual Pedal</Product>
+    <Company>StompShift (open source, MIT)</Company>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <CsWinRTEnabled>true</CsWinRTEnabled>
+    <CsWinRTIncludes>Windows.Devices.Midi2</CsWinRTIncludes>
+    <!-- Windows metadata from the Windows SDK .NET ref pack (NuGet), so no Windows SDK install is needed. -->
+    <CsWinRTWindowsMetadata>$(NuGetPackageRoot)microsoft.windows.sdk.net.ref\$(WindowsSDKPackageVersion)\winmd</CsWinRTWindowsMetadata>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.2.0" />
+    <PackageReference Include="Windows.Devices.Midi2" Version="0.99.107-preview.15" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <!-- The page and the parts of the web app it imports, embedded with repo-relative names so the page's
+       relative imports (../../web/site/js/soran.js) work unchanged when extracted. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\ui\*.*" LogicalName="virtual-pedal/ui/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\web\site\js\soran.js;..\..\web\site\js\data.js" LogicalName="web/site/js/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\web\site\data\*.json" LogicalName="web/site/data/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\web\site\style.css" LogicalName="web/site/style.css" />
+    <EmbeddedResource Include="..\..\web\site\assets\*.png" LogicalName="web/site/assets/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -21,7 +21,7 @@ from .helix_map import AmpInfo
 from .translate import Capture
 
 API = "https://www.tone3000.com/api/v1"
-UA = "hlx2soran/0.1 (local preset converter)"
+UA = "stompshift/0.1 (local preset converter)"
 SUPPORTED_ARCH = ("WaveNet", "SlimmableContainer")   # what open_stomp.nam can run (no LSTM/ConvNet yet)
 
 

@@ -6,7 +6,7 @@
 web/site/              static app served by GitHub Pages
   index.html, style.css, config.js, assets/ (logo, icons)
   js/app.js            UI: one flow (drop → pick slot → replace), options inline
-  js/hlx.js            .hlx parser                 (port of hlx2soran/hlx.py)
+  js/hlx.js            .hlx parser                 (port of stompshift/hlx.py)
   js/translate.js      block translation + report  (port of translate.py)
   js/gain.js           gain target + THD measure   (port of gain.py)
   js/select.js         capture ranking             (port of nam_select.py scoring)
@@ -20,7 +20,9 @@ web/site/              static app served by GitHub Pages
 web/wasm/              Rust crate wrapping open-stomp-lib's NAM converter (C ABI, no wasm-bindgen)
 web/build.py           exports data/*.json, builds nam.wasm, writes test vectors
 web/test/              JS tests
-hlx2soran/, tests/     Python package and tests
+stompshift/, tests/    Python package and tests
+virtual-pedal/         Virtual Pedal desktop app: ui/ (simulator + clickable pedal), app/ (C# WebView2 host,
+                       Windows MIDI Services virtual device, runtime setup), build.ps1, test/
 ```
 
 ## Run locally
@@ -49,14 +51,19 @@ python web/build.py --toolchain stable-x86_64-pc-windows-gnu --vectors-from <fol
 | Command | What it checks | Needs |
 |---|---|---|
 | `node web/test/smoke.mjs` | golden synthetic preset vs Python output, SysEx framing vs open-stomp-lib's documented bytes, `.ospreset` checks | nothing (runs in CI) |
+| `node web/test/sim_install.mjs` | the site's pedal code against the virtual pedal simulator: sync, backup, NAM upload + install with read-back, and every guard (renamed slot, wrong amp approval, dropped ack, corrupted read-back, ignored and garbled writes with rollback, silent pedal, unanswered amp reads, shared capture slot). Takes about three minutes (real timeouts) | nothing (runs in CI) |
 | `node web/test/crosscheck.mjs` | JS vs Python on real presets: patches, records, reports, warnings, gain | `.build/vectors.json` from `build.py` |
 | `node web/test/nam_check.mjs` | WebAssembly NAM conversion vs Python | a `.nam` file |
 | `node web/test/pedal_readonly.mjs` | reads the connected pedal through the site's code and compares with the newest backup (read-only) | the pedal, `jzz` npm package |
-| `python -m pytest tests -q` | Python package | open-stomp-lib |
+| `python -m pytest tests -q` | Python package | open-stomp-lib (CI installs its release wheel, hash-checked) |
+| `virtual-pedal/build.ps1` + `--selftest` | Virtual Pedal app: UMP decoding, embedded page files | .NET 10 SDK, Windows |
+| `virtual-pedal/test/winmm_probe.ps1` | with the Virtual Pedal running: asks it for version and product over WinMM (the API Chrome uses) | Windows |
 
 `crosscheck.mjs` has a self-test: with `MUTATE=1` it must fail.
 
 ## Deploy
+
+`.github/workflows/tests.yml` runs every test above that needs no hardware (JS, Python + crosscheck, nam.wasm built from source, the Virtual Pedal build) on each push and pull request. `.github/workflows/virtual-pedal-release.yml` builds `StompShift-Virtual-Pedal.exe` and publishes it as a release asset when a `virtual-pedal-v*` tag is pushed.
 
 `.github/workflows/pages.yml` runs the smoke test and publishes `web/site` on every push to `main`. In the repository
 settings, set **Pages → Source: GitHub Actions**.

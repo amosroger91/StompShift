@@ -25,7 +25,7 @@ pre{background:#fff;border:1px solid #ddd;padding:10px;overflow:auto}.warn{color
 
 def page(title: str, body: str) -> bytes:
     return (f"<!DOCTYPE html><html><head><meta charset=utf-8><title>{html.escape(title)}</title><style>{CSS}</style>"
-            f"</head><body><header><b>hlx2soran</b> &nbsp; <a href='/'>Library</a><a href='/files'>Helix files</a>"
+            f"</head><body><header><b>stompshift</b> &nbsp; <a href='/'>Library</a><a href='/files'>Helix files</a>"
             f"</header><main>{body}</main></body></html>").encode()
 
 
@@ -179,5 +179,5 @@ class H(BaseHTTPRequestHandler):
 
 def serve(port: int = 8765) -> None:
     srv = ThreadingHTTPServer(("127.0.0.1", port), H)
-    print(f"hlx2soran UI on http://127.0.0.1:{port}  (Ctrl+C to stop)")
+    print(f"stompshift UI on http://127.0.0.1:{port}  (Ctrl+C to stop)")
     srv.serve_forever()

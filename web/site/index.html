@@ -23,6 +23,7 @@
       <img src="assets/logo-light.png" alt="StompShift" width="160" height="35">
     </picture><span class="sub">Helix → SORAN Dual Stomp</span></h1>
     <div class="row hgap">
+      <a class="why-link small" href="why.html">Why StompShift?</a>
       <span id="pedal-status" class="pill">Pedal: not connected</span>
       <button id="connect" type="button">Connect pedal</button>
     </div>
@@ -108,6 +109,9 @@
       <p><button id="connect2" type="button">Connect pedal</button> to see its presets.</p>
       <p class="small">Plug it in by USB and close Stomp Manager first. Needs Chrome or Edge on a computer. No pedal
         here? Drop a backup <code>.ospreset</code> in the box above and download the preset instead.</p>
+      <p class="small">Thinking about buying one? <a href="https://github.com/amosroger91/StompShift/releases/latest/download/StompShift-Virtual-Pedal.exe">Install
+        the Virtual Pedal for Windows</a>: a free desktop app that pretends to be the pedal, so you can try the whole
+        flow first (it makes no sound).</p>
     </div>
     <input id="slot-filter" type="search" placeholder="Search presets…" hidden>
     <div id="slots" class="slots"></div>
@@ -142,7 +146,8 @@
     <ul>
       <li><strong>Nothing is uploaded.</strong> Files are read in this browser. Connecting the pedal only reads it.</li>
       <li><strong>Before anything is written,</strong> you confirm exactly what gets replaced, and a full backup of the
-        pedal is downloaded. Every write is read back and checked. To undo, import the backup in
+        pedal is read. Afterwards you can download it (it isn't saved unless you click). Every write is read back and
+        checked. To undo, import the backup in
         <a href="https://github.com/JackMechem/open-stomp-manager" rel="noopener">Open Stomp Manager</a>.</li>
       <li>The Helix amp is matched to the real amp it models. With a <code>.nam</code> capture of that amp, the capture is
         converted for the pedal and placed in a free user amp slot; without one, the closest built-in SORAN amp is used.</li>
@@ -161,6 +166,7 @@
       database (MIT). Not affiliated with Line 6, SORAN/JOYO or TONE3000.
       Source, docs and issues: <a href="https://github.com/amosroger91/StompShift" rel="noopener">github.com/amosroger91/StompShift</a>.</p>
   </details>
+  <p class="center small muted site-foot">Built in service of Jesus Christ, for small churches. <a href="why.html">Why StompShift exists</a></p>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>

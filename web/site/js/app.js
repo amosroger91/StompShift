@@ -1,4 +1,4 @@
-// StompShift web UI (hlx2soran). All processing is local; nothing is uploaded.
+// StompShift web UI (stompshift). All processing is local; nothing is uploaded.
 // One flow: drop a preset -> pick the pedal preset to replace -> confirm. Every option stays reachable inline.
 import { loadData, D, unhex, hex } from './data.js';
 import { parse } from './hlx.js';
@@ -10,16 +10,17 @@ import { makeOspreset, checkOspreset } from './ospreset.js';
 import { Pedal } from './pedal.js';
 import * as T3K from './tone3000.js';
 
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pslot = (i) => `P${String(i + 1).padStart(2, '0')}`;
 const aslot = (i) => `USER AMP ${String(i + 1).padStart(2, '0')}`;
-const LIB = 'hlx2soran.library';
+const LIB = 'hlx2soran.library';   // storage key kept from the old name so saved libraries survive
 
 const st = {
   hlxText: null, fileName: null, preset: null, conv: null, target: null,
   captures: [], selected: 'stock', userPicked: false, uploadSlot: null, converted: {},
-  base: null, backupFile: null, pedal: null, synced: false, fullBackupDone: false,
+  base: null, backupFile: null, pedal: null, synced: false, fullBackupDone: false, fullBackupData: null, fullBackupFile: '',
   targetSlot: null, rec: null, osp: null, validation: null, busy: false,
 };
 
@@ -134,7 +135,12 @@ function defaultUploadSlot() {
   const c = selectedRow();
   if (!needsUploadRow(c) || st.uploadSlot !== null) return;
   const names = knownUserAmps();
-  if (names) { const i = names.findIndex(isFree); st.uploadSlot = i >= 0 ? i : null; }
+  if (names) {
+    const unused = (i) => !st.synced || !st.pedal.presetsUsingAmpSlot(i, st.targetSlot ?? -1).length;
+    let i = names.findIndex((n, k) => isFree(n) && unused(k));
+    if (i < 0) i = names.findIndex(isFree);
+    st.uploadSlot = i >= 0 ? i : null;
+  }
 }
 
 let ranked = [];
@@ -220,7 +226,8 @@ function renderUploadSlot() {
   const opts = [];
   for (let i = 0; i < 10; i++) {
     const n = names ? names[i] : null;
-    opts.push(`<option value="${i}" ${st.uploadSlot === i ? 'selected' : ''}>${aslot(i)}${n && !isFree(n) ? `: ${esc(n)} (will be replaced)` : ' (empty)'}</option>`);
+    const users = st.synced ? st.pedal.presetsUsingAmpSlot(i, st.targetSlot ?? -1).length : 0;
+    opts.push(`<option value="${i}" ${st.uploadSlot === i ? 'selected' : ''}>${aslot(i)}${n && !isFree(n) ? `: ${esc(n)} (will be replaced${users ? `; used by ${users} preset${users > 1 ? 's' : ''}` : ''})` : ' (empty)'}</option>`);
   }
   $('upload-slot').innerHTML = `<option value="">choose a slot…</option>${opts.join('')}`;
   $('upload-slot').value = st.uploadSlot === null ? '' : String(st.uploadSlot);
@@ -377,12 +384,18 @@ async function convertSelected() {
 }
 
 // ------------------------------------------------------------------------------------ go
+function sharedText(p) {
+  const names = p.shared.map((i) => `${pslot(i)} “${st.pedal.presets[i]?.name ?? '?'}”`);
+  return `${aslot(p.cap.pedal_slot)} is also used by ${names.slice(0, 6).join(', ')}${names.length > 6 ? ` and ${names.length - 6} more` : ''}. Replacing it changes how ${names.length === 1 ? 'that preset sounds' : 'those presets sound'}. Pick an empty slot under Amp → Change to avoid this.`;
+}
+
 function plan() {
   const cur = st.synced ? st.pedal.presets[st.targetSlot] : null;
   const row = selectedRow(); const cap = currentCapture();
   const onPedal = cap && st.synced ? (st.pedal.userAmps[cap.pedal_slot] || '') : '';
   const upload = needsUploadRow(row) && cap && onPedal.trim() !== cap.name.trim();
-  return { cur, row, cap, upload, ampOld: onPedal };
+  const shared = upload && st.synced ? st.pedal.presetsUsingAmpSlot(cap.pedal_slot, st.targetSlot) : [];
+  return { cur, row, cap, upload, ampOld: onPedal, shared };
 }
 
 function renderGo() {
@@ -399,18 +412,36 @@ function renderGo() {
     ready = st.synced && st.rec && st.validation?.ok && (!row || currentCapture());
     const p = plan();
     if (ready && p.upload) hint.push(`The capture also goes into ${aslot(p.cap.pedal_slot)}${isFree(p.ampOld) ? ' (empty)' : `, replacing “${p.ampOld}”`}.`);
-    if (ready && !st.fullBackupDone) hint.push('A full backup of the pedal downloads first.');
+    if (ready && p.shared.length) hint.push(`⚠ ${sharedText(p)}`);
+    if (ready && !st.fullBackupDone) hint.push('A full backup of the pedal is read first (you can download it afterwards).');
   }
   go.disabled = !ready || st.busy;
   $('go-hint').innerHTML = hint.map(esc).join('<br>');
   $('dl-ospreset').disabled = !st.osp;
 }
 
-async function fullBackup(msgEl = $('sync-progress')) {
+// Reads a full backup of the pedal. It is downloaded only when asked for: the "Back up the whole pedal" button
+// (save = true) or the download buttons shown after an install. The install itself only keeps it in memory.
+async function fullBackup(msgEl = $('sync-progress'), { save = true } = {}) {
   const b = await st.pedal.backup({ onProgress: (i, n) => { msgEl.textContent = `Backing up the pedal: user amp ${i + 1}/${n}…`; } });
-  download(`Soran full backup ${stamp()}.ospreset`, JSON.stringify(b, null, 1));
+  st.fullBackupData = b; st.fullBackupFile = `Soran full backup ${stamp()}.ospreset`;
   st.fullBackupDone = true;
-  msgEl.textContent = `Backup downloaded (${b.presets.length} presets, ${b.models.length} user amp slots).`;
+  if (save) download(st.fullBackupFile, JSON.stringify(b, null, 1));
+  msgEl.textContent = `Backup ${save ? 'downloaded' : 'read'} (${b.presets.length} presets, ${b.models.length} user amp slots).`;
+}
+// download buttons for the backups an install made (nothing is saved unless the user clicks)
+function backupButtons(slotBk, slotFile) {
+  const out = [];
+  if (st.fullBackupData) out.push('<button type="button" class="secondary small" data-dl="full">Download full backup (.ospreset)</button>');
+  if (slotBk) out.push(`<button type="button" class="secondary small" data-dl="slot">Download the replaced preset (.json)</button>`);
+  if (!out.length) return '';
+  setTimeout(() => {
+    const box = $('install-result');
+    box.querySelectorAll('[data-dl]').forEach((b) => {
+      b.onclick = () => (b.dataset.dl === 'full' ? download(st.fullBackupFile, JSON.stringify(st.fullBackupData, null, 1)) : download(slotFile, JSON.stringify(slotBk, null, 1)));
+    });
+  }, 0);
+  return `<p class="small row gap wrap-row">${out.join(' ')}</p><p class="small muted">Optional: keep these to undo the change later with Open Stomp Manager.</p>`;
 }
 
 async function go() {
@@ -418,28 +449,34 @@ async function go() {
   if (!p.cur) { toast('That preset could not be read from the pedal'); return; }
   const lines = [`Replace ${pslot(st.targetSlot)} “${p.cur.name}” on the pedal with “${st.rec.name}”?`];
   if (p.upload) lines.push(`The amp capture “${p.cap.name}” goes into ${aslot(p.cap.pedal_slot)}${isFree(p.ampOld) ? ' (empty).' : `, replacing “${p.ampOld}”.`}`);
-  if (!st.fullBackupDone) lines.push('A full backup of the pedal is downloaded first.');
+  if (p.shared.length) lines.push(`WARNING: ${sharedText(p)}`);
+  if (!st.fullBackupDone) lines.push('A full backup of the pedal is read first. Nothing is downloaded unless you choose to afterwards.');
   lines.push('Everything written is read back and checked.');
   if (!confirm(lines.join('\n\n'))) return;
   st.busy = true; renderGo();
   const msg = $('go-msg'); $('install-result').innerHTML = '';
+  let slotBk = null; const slotFile = `before-install-${pslot(st.targetSlot)}-${stamp()}.json`;
   try {
-    if (!st.fullBackupDone) await fullBackup(msg);
+    if (!st.fullBackupDone) await fullBackup(msg, { save: false });
     if (p.upload) { await convertSelected(); update(); }
     if (!st.validation?.ok) throw new Error('checks failed after conversion: nothing written (see Effects → Details)');
     msg.textContent = 'Writing… don’t unplug the pedal.';
     const row = selectedRow(); const cap = currentCapture();
     const conv = row && st.converted[row.id] ? { data: Float32Array.from(st.converted[row.id].data), factor: st.converted[row.id].factor } : null;
     const res = await st.pedal.install(st.conv.patch, st.targetSlot,
-      { currentName: p.cur.name, ampSlotName: cap ? st.pedal.userAmps[cap.pedal_slot] : null },
-      { capture: cap, converted: conv, onBackup: async (bk) => { download(`before-install-${pslot(st.targetSlot)}-${stamp()}.json`, JSON.stringify(bk, null, 1)); } });
+      { currentName: p.cur.name, ampSlotName: cap ? st.pedal.userAmps[cap.pedal_slot] : null, sharedAmpUsers: p.shared },
+      { capture: cap, converted: conv, onBackup: async (bk) => { slotBk = bk; } });
     const good = res.preset_verified && (res.amp_verified !== false);
     msg.textContent = '';
     $('install-result').innerHTML = `<div class="note ${good ? 'good' : 'bad'}"><strong>${good ? `Done. ${pslot(st.targetSlot)} is now “${esc(st.rec.name)}”, checked by reading it back.` : 'The read-back did not match. Restore the backup with Open Stomp Manager.'}</strong>
-      <details><summary>Steps</summary>${res.steps.map(esc).join('<br>')}</details></div>`;
+      <details><summary>Steps</summary>${res.steps.map(esc).join('<br>')}</details>${backupButtons(slotBk, slotFile)}</div>`;
     libraryAdd({ installed: { slot: pslot(st.targetSlot), replaced: p.cur.name, at: new Date().toISOString(), verified: good } });
     await st.pedal.readUserAmpName(cap ? cap.pedal_slot : 0);
-  } catch (e) { msg.textContent = ''; $('install-result').innerHTML = `<div class="note bad">${esc(e.message)}</div>`; }
+  } catch (e) {
+    msg.textContent = '';
+    const rb = e.result && e.result.rollback;
+    $('install-result').innerHTML = `<div class="note ${rb && rb.ok ? 'warn' : 'bad'}"><strong>${esc(e.message)}</strong>${e.result ? `<details><summary>Steps</summary>${e.result.steps.map(esc).join('<br>')}</details>` : ''}${backupButtons(slotBk, slotFile)}</div>`;
+  }
   st.busy = false; renderPedal(); update();
 }
 
@@ -456,7 +493,7 @@ function reportMd() {
   L.push('', '## Block mapping', '', '| Helix block | Result | SORAN | Notes |', '|---|---|---|---|');
   for (const r of c.report) L.push(`| ${r.helix} | ${r.status} | ${r.target || '—'} | ${r.notes.join('<br>')} |`);
   if (c.warnings.length || c.unverified_units.length) L.push('', '## Warnings', '', ...c.warnings.map((w) => `- ${w}`), ...c.unverified_units.map((u) => `- UNVERIFIED: ${u}`));
-  L.push('', '_Generated by StompShift (hlx2soran web). Approximate values were translated to the closest SORAN control; listen and adjust._');
+  L.push('', '_Generated by StompShift (stompshift web). Approximate values were translated to the closest SORAN control; listen and adjust._');
   return `${L.join('\n')}\n`;
 }
 

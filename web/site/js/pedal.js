@@ -1,14 +1,25 @@
 // SORAN Dual Stomp over Web MIDI (Chrome / Edge; SysEx permission). Port of the read-only sync and the
-// guarded install of hlx2soran/device_io.py, with open-stomp-lib's request pacing (one SysEx request in
+// guarded install of stompshift/device_io.py, with open-stomp-lib's request pacing (one SysEx request in
 // flight, each waits for its reply or ack, 1 s timeout).
 //
 // Writes happen only in install(), and only after:
-//   * the target slot's current name equals the name the user approved (typed/confirmed in the UI),
-//   * a NAM upload goes only into a user AMP slot whose current name equals the approved one,
+//   * the target slot is read fresh and its name equals the name the user approved,
+//   * a NAM upload goes only into a user AMP slot read fresh whose name equals the approved one, and, if other
+//     presets use that slot, only with approvals.sharedAmpUsers listing exactly those presets,
 //   * a backup of what is about to be replaced has been handed to the caller (onBackup) first.
-// Everything written is read back and compared.
+// Everything written is read back and compared exactly. If anything fails after the first write, install()
+// restores what it replaced (old capture, old preset) and reports whether the rollback was verified.
 import * as S from './soran.js';
 import { floatsToB64 } from './data.js';
+
+const pname = (i) => `P${String(i + 1).padStart(2, '0')}`;
+const aname = (i) => `USER AMP ${String(i + 1).padStart(2, '0')}`;
+// exact comparison of float data, bit for bit (a tolerance would hide corrupted near-zero values)
+export function sameFloats(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  const x = new Uint32Array(Float32Array.from(a).buffer); const y = new Uint32Array(Float32Array.from(b).buffer);
+  return x.every((v, i) => v === y[i]);
+}
 
 export function isStompPort(name) {
   const n = (name || '').toUpperCase();
@@ -46,7 +57,11 @@ export class Pedal {
       const all = [...this.access.inputs.values()].map((p) => p.name).join(', ') || 'none';
       throw new Error(`no SORAN pedal MIDI port found (ports: ${all}). Close the official Stomp Manager: it holds the port.`);
     }
-    this.input = ins[0]; this.output = outs[0];
+    // Pair input and output of the same device (by name), preferring a real pedal over the StompShift virtual one.
+    const virt = (p) => /virtual/i.test(p.name);
+    const pairs = outs.map((o) => [ins.find((i) => i.name === o.name), o]).filter(([i]) => i);
+    pairs.sort((a, b) => virt(a[1]) - virt(b[1]));
+    [this.input, this.output] = pairs[0] || [ins.find((p) => !virt(p)) || ins[0], outs.find((p) => !virt(p)) || outs[0]];
     this.port = this.output.name;
     this.input.onmidimessage = (e) => this.onData(e.data);
     await this.input.open(); await this.output.open();
@@ -155,12 +170,16 @@ export class Pedal {
 
   // Whole-pedal backup in Open Stomp Manager's .ospreset v1 format.
   async backup({ readModels = true, onProgress = () => {} } = {}) {
+    const missing = this.presets.map((p, i) => (p ? null : pname(i))).filter(Boolean);
+    if (missing.length) throw new Error(`backup incomplete: ${missing.length} presets were not read (${missing.slice(0, 5).join(', ')}${missing.length > 5 ? '…' : ''}). Re-read the pedal; nothing was written.`);
     const models = [];
     if (readModels) {
       for (let i = 0; i < 10; i++) {
         onProgress(i, 10);
+        const name = await this.readUserAmpName(i);
         const d = await this.readUserAmpData(i);
-        if (d) models.push({ kind: 'amp', slot: i, name: this.userAmps[i] || '', converted: { data: floatsToB64(d), factor: 1.0 } });
+        if (name === null || !d) throw new Error(`backup incomplete: ${aname(i)} could not be read. Re-read the pedal; nothing was written.`);
+        models.push({ kind: 'amp', slot: i, name, converted: { data: floatsToB64(d), factor: 1.0 } });
       }
     }
     return {
@@ -179,9 +198,39 @@ export class Pedal {
     return this.presets[slot];
   }
 
+  // Fresh read: returns null (never a cached name) when the pedal does not answer.
   async readUserAmpName(slot) {
-    await this.request(S.req.userAmp(slot));
-    return this.userAmps[slot];
+    this.userAmps[slot] = null;
+    const m = await this.request(S.req.userAmp(slot));
+    return m ? this.userAmps[slot] : null;
+  }
+
+  async readUserAmpDataName(slot) { return { name: await this.readUserAmpName(slot), data: await this.readUserAmpData(slot) }; }
+
+  // Presets (other than `except`) whose AMP module uses user AMP `slot`, from the last sync/reads.
+  presetsUsingAmpSlot(slot, except = -1) {
+    return this.presets.map((p, i) => (p && i !== except && p.modules[1] && p.modules[1].model === S.USER_BASE + slot ? i : -1)).filter((i) => i >= 0);
+  }
+
+  async uploadAmp(slot, name, data, factor) {
+    await this.request(S.host.head(S.mod('AMP'), S.USER_BASE + slot, true));
+    for (const f of S.userAmpUpload(slot, name, data, factor)) {
+      const ack = await this.request(f, 2000);
+      if (!ack) throw new Error(`no ack from the pedal during the NAM upload to ${aname(slot)}`);
+    }
+    await sleep(300);
+    const back = await this.readUserAmpData(slot);
+    return sameFloats(back, data);
+  }
+
+  async writePreset(source, rec) {
+    for (const f of S.host.savePreset(source, rec)) {
+      const ack = await this.request(f, 2000);
+      if (ack === null && S.expectOf(f)) throw new Error(`no ack while writing ${pname(rec.index)}`);
+    }
+    await sleep(500);
+    const got = await this.readPreset(rec.index);
+    return Boolean(got && S.sameSound(got, rec) && got.name.trim() === rec.name.trim());
   }
 
   /**
@@ -190,7 +239,7 @@ export class Pedal {
    * onBackup(obj) is awaited before the first write (save it; throwing aborts the install).
    */
   async install(patch, targetSlot, approvals, { capture = null, converted = null, onBackup } = {}) {
-    const res = { target: `P${String(targetSlot + 1).padStart(2, '0')}`, steps: [] };
+    const res = { target: pname(targetSlot), steps: [] };
     const errs = S.validatePatch(patch);
     if (errs.length) throw new Error(`invalid patch: ${errs.join('; ')}`);
     if (typeof onBackup !== 'function') throw new Error('a backup handler is required before writing');
@@ -202,56 +251,93 @@ export class Pedal {
     let uploadSlot = null;
     if (capture && capture.pedal_slot !== null && capture.pedal_slot !== undefined) {
       uploadSlot = capture.pedal_slot;
-      const onPedal = (await this.readUserAmpName(uploadSlot)) || '';
-      const sn = String(uploadSlot + 1).padStart(2, '0');
+      const sn = aname(uploadSlot);
+      const onPedal = await this.readUserAmpName(uploadSlot);
+      if (onPedal === null) throw new Error(`${sn} could not be read from the pedal: nothing written`);
       if (onPedal.trim() === capture.name.slice(0, 31).trim()) {
-        res.steps.push(`USER AMP ${sn} already holds '${onPedal}': no upload`);
+        res.steps.push(`${sn} already holds '${onPedal}': no upload`);
         uploadSlot = null;
       } else if (!converted) throw new Error('the capture needs uploading but has not been converted: nothing written');
       else if (onPedal.trim() !== (approvals.ampSlotName || '').trim()) {
-        throw new Error(`USER AMP ${sn} holds '${onPedal}', approval was for '${approvals.ampSlotName}': nothing written`);
+        throw new Error(`${sn} holds '${onPedal}', approval was for '${approvals.ampSlotName}': nothing written`);
+      } else {
+        const users = this.presetsUsingAmpSlot(uploadSlot, targetSlot);
+        const approved = [...(approvals.sharedAmpUsers || [])].sort((a, b) => a - b).join();
+        if (users.length && users.join() !== approved) {
+          throw new Error(`${sn} is used by ${users.map(pname).join(', ')}; replacing it would change their sound and that was not approved: nothing written`);
+        }
+        if (users.length) res.steps.push(`${sn} replaced with approval although ${users.map(pname).join(', ')} use it`);
       }
     }
-    // backup first
+    // backup first (fresh reads)
     const bk = { slot: targetSlot, name: cur.name, record: Array.from(S.encodeRecord(cur), (b) => b.toString(16).padStart(2, '0')).join(''), time: new Date().toISOString() };
+    let oldAmp = null;
     if (uploadSlot !== null) {
-      const old = await this.readUserAmpData(uploadSlot);
-      bk.user_amp = { slot: uploadSlot, name: this.userAmps[uploadSlot], data: old ? floatsToB64(old) : null };
+      oldAmp = await this.readUserAmpDataName(uploadSlot);
+      if (oldAmp.name === null || !oldAmp.data) throw new Error(`${aname(uploadSlot)} could not be backed up: nothing written`);
+      bk.user_amp = { slot: uploadSlot, name: oldAmp.name, data: floatsToB64(oldAmp.data) };
     }
     await onBackup(bk);
-    res.steps.push(`backed up ${res.target} '${cur.name}'`);
+    res.steps.push(`backed up ${res.target} '${cur.name}'${uploadSlot !== null ? ` and ${aname(uploadSlot)} '${oldAmp.name}'` : ''}`);
     const source = this.current ?? targetSlot;
     const rec = S.buildRecord(patch, S.encodeRecord(cur), targetSlot);
-    // 1. NAM upload (the official app selects the user amp model first)
-    if (uploadSlot !== null) {
-      const sn = String(uploadSlot + 1).padStart(2, '0');
-      this.log(`uploading NAM capture to USER AMP ${sn}…`);
-      await this.request(S.host.head(S.mod('AMP'), S.USER_BASE + uploadSlot, true));
-      for (const f of S.userAmpUpload(uploadSlot, capture.name.slice(0, 31), converted.data, converted.factor)) {
-        const ack = await this.request(f, 2000);
-        if (!ack) throw new Error(`no ack from the pedal during the NAM upload to USER AMP ${sn}; preset not written`);
+    const touched = { amp: false, preset: false };
+    try {
+      // 1. NAM upload (the official app selects the user amp model first)
+      if (uploadSlot !== null) {
+        this.log(`uploading NAM capture to ${aname(uploadSlot)}…`);
+        touched.amp = true;
+        const ok = await this.uploadAmp(uploadSlot, capture.name.slice(0, 31), converted.data, converted.factor);
+        res.amp_verified = ok;
+        res.steps.push(`${aname(uploadSlot)} upload ${ok ? 'verified' : 'NOT VERIFIED'}`);
+        if (!ok) throw new Error(`the NAM upload to ${aname(uploadSlot)} did not read back identically`);
+        await this.readUserAmpName(uploadSlot);
       }
-      await sleep(300);
-      const back = await this.readUserAmpData(uploadSlot);
-      const ok = back && back.length === 2048 && back.every((v, i) => Math.abs(v - converted.data[i]) < 1e-6);
-      res.amp_verified = Boolean(ok);
-      res.steps.push(`USER AMP ${sn} upload ${ok ? 'verified' : 'NOT VERIFIED'}`);
-      if (!ok) throw new Error('the NAM upload did not read back identically; preset not written');
-      await this.readUserAmpName(uploadSlot);
+      // 2. preset (the official app's save sequence: name, record, program change)
+      this.log(`writing '${rec.name}' to ${res.target}…`);
+      touched.preset = true;
+      const same = await this.writePreset(source, rec);
+      res.preset_verified = same;
+      res.read_back = this.presets[targetSlot] ? Array.from(S.encodeRecord(this.presets[targetSlot]), (b) => b.toString(16).padStart(2, '0')).join('') : null;
+      res.steps.push(`${res.target} read back ${same ? 'matches' : 'DIFFERS'}`);
+      if (!same) throw new Error(`${res.target} did not read back as written`);
+      return res;
+    } catch (e) {
+      const rb = await this.rollback({ touched, targetSlot, source, oldRecord: S.encodeRecord(cur), uploadSlot, oldAmp });
+      res.rollback = rb; res.steps.push(...rb.steps);
+      const err = new Error(`${e.message}. ${rb.ok ? 'Rolled back: the pedal is as it was before.' : `ROLLBACK INCOMPLETE (${rb.steps.join('; ')}). Restore your backup with Open Stomp Manager.`}`);
+      err.result = res;
+      throw err;
     }
-    // 2. preset (the official app's save sequence: name, record, program change)
-    this.log(`writing '${rec.name}' to ${res.target}…`);
-    for (const f of S.host.savePreset(source, rec)) {
-      const ack = await this.request(f, 2000);
-      if (ack === null && S.expectOf(f)) throw new Error(`no ack while writing ${res.target}; check the pedal`);
-    }
-    await sleep(500);
-    // 3. verify
-    const got = await this.readPreset(targetSlot);
-    const same = Boolean(got && S.sameSound(got, rec) && got.name.trim() === rec.name.trim());
-    res.preset_verified = same;
-    res.read_back = got ? Array.from(S.encodeRecord(got), (b) => b.toString(16).padStart(2, '0')).join('') : null;
-    res.steps.push(`${res.target} read back ${same ? 'matches' : 'DIFFERS'}`);
-    return res;
+  }
+
+  // Undo a partly failed install: re-write what was replaced, verify it, and return to the original preset.
+  async rollback({ touched, targetSlot, source, oldRecord, uploadSlot, oldAmp }) {
+    const rb = { ok: true, steps: [] };
+    try {
+      if (touched.preset) {
+        const back = await this.readPreset(targetSlot);
+        const old = S.decodeRecord(oldRecord);
+        if (back && S.sameSound(back, old) && back.name.trim() === old.name.trim()) rb.steps.push(`${pname(targetSlot)} unchanged`);
+        else {
+          const ok = await this.writePreset(source, old);
+          rb.steps.push(`${pname(targetSlot)} restored ${ok ? '(verified)' : '(NOT verified)'}`);
+          rb.ok = rb.ok && ok;
+        }
+      }
+      if (touched.amp && uploadSlot !== null && oldAmp) {
+        const back = await this.readUserAmpData(uploadSlot);
+        const backName = await this.readUserAmpName(uploadSlot);
+        if (sameFloats(back, oldAmp.data) && backName === oldAmp.name) rb.steps.push(`${aname(uploadSlot)} unchanged`);
+        else {
+          const ok = await this.uploadAmp(uploadSlot, oldAmp.name, oldAmp.data, 1.0);
+          await this.readUserAmpName(uploadSlot);
+          rb.steps.push(`${aname(uploadSlot)} restored to '${oldAmp.name}' ${ok ? '(verified)' : '(NOT verified)'}`);
+          rb.ok = rb.ok && ok;
+        }
+      }
+      if (touched.preset && source !== targetSlot) await this.request(S.host.program(source));
+    } catch (e) { rb.ok = false; rb.steps.push(`rollback error: ${e.message}`); }
+    return rb;
   }
 }

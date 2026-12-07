@@ -3,9 +3,9 @@ import json
 from open_stomp import DeviceState, Module, Origin, Preset
 from open_stomp.midi import host
 
-from hlx2soran import hlx, soran, validate
-from hlx2soran.library import ospreset
-from hlx2soran.translate import translate
+from stompshift import hlx, soran, validate
+from stompshift.library import ospreset
+from stompshift.translate import translate
 
 
 def test_build_record_round_trip(hlx_path, base_record):

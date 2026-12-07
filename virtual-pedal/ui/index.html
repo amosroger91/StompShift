@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StompShift Virtual Pedal</title>
+<link rel="icon" type="image/png" href="../../web/site/assets/favicon.png">
+<link rel="stylesheet" href="../../web/site/style.css">
+<link rel="stylesheet" href="vp.css">
+<script type="module" src="vp.js"></script>
+</head>
+<body class="vp">
+<header class="vp-top">
+  <img src="../../web/site/assets/logo.png" alt="StompShift" height="28">
+  <span class="vp-title">Virtual Pedal</span>
+  <span class="vp-status" id="usb-status">Starting…</span>
+  <button class="secondary" id="usb-setup" type="button" hidden>Set up USB port</button>
+  <a class="vp-why" href="https://amosroger91.github.io/StompShift/why.html" target="_blank" rel="noopener">Why StompShift?</a>
+  <a class="button" id="open-app" href="https://amosroger91.github.io/StompShift/" target="_blank" rel="noopener">Open StompShift</a>
+</header>
+
+<main class="vp-grid">
+  <section class="rig" aria-label="Virtual pedal">
+    <div class="unit-fit" id="unit-fit">
+    <div class="unit" id="unit">
+      <!-- left: the white enclosure -->
+      <div class="lcd" id="lcd" aria-live="polite">
+        <div class="lcd-head">
+          <span class="lcd-vol"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 4h2.4L7 1v10L3.4 8H1z" fill="currentColor"/><path d="M8.6 3.6a3.4 3.4 0 0 1 0 4.8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg><span id="lcd-vol">VOL: 80</span></span>
+          <span class="lcd-exp" id="lcd-exp">EXP: VOL</span>
+          <span class="lcd-batt on" id="lcd-usb" title="Power on"><i></i></span>
+        </div>
+        <div class="lcd-num" id="lcd-num">P01</div>
+        <div class="lcd-name" id="lcd-name"></div>
+        <svg class="lcd-wire" viewBox="0 0 300 242" aria-hidden="true"><path d="M36 168H254a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H48a4 4 0 0 0-4 4v7a4 4 0 0 0 4 4H266"/></svg>
+        <div class="lcd-chain" id="lcd-chain"></div>
+        <div class="lcd-overlay" id="lcd-overlay" hidden><div id="lcd-ov-text"></div><div class="lcd-bar"><i id="lcd-ov-bar"></i></div></div>
+      </div>
+
+      <div class="logo" aria-label="StompShift Virtual Stomp">
+        <svg class="logo-mark" viewBox="0 0 52 60" aria-hidden="true">
+          <circle cx="26" cy="22" r="17" fill="none" stroke="#111" stroke-width="3"/>
+          <path d="M14 17h24M26 9v26M17 30l9-8 9 8" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="26" y="56" text-anchor="middle">VIRTUAL</text>
+        </svg>
+        <svg class="logo-sep" viewBox="0 0 6 64" aria-hidden="true"><path d="M3 0q3 2 0 4t0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4 0 4"/></svg>
+        <div class="logo-word">STOMP<span class="chev">›</span>SHIFT</div>
+        <div class="logo-sub">VIRTUAL AMP MODELER/EFFECT PROCESSOR</div>
+      </div>
+
+      <div class="knob-wrap kw-edit"><button class="knob" id="knob-edit" type="button" title="EDIT: turn (mouse wheel, or click left/right half) to change preset"><i></i></button><span>EDIT</span></div>
+      <div class="knob-wrap kw-master"><button class="knob" id="knob-master" type="button" title="MASTER: turn with the mouse wheel (display only, the simulator makes no sound)"><i></i></button><span>MASTER</span></div>
+
+      <div class="func">
+        <button type="button" data-func="geq"><span class="key"><svg viewBox="0 0 24 24"><path d="M5 3v18M10 3v18M15 3v18M20 3v18" stroke="currentColor" stroke-width="2"/><rect x="3" y="12" width="4" height="3" rx=".6"/><rect x="8" y="6" width="4" height="3" rx=".6"/><rect x="13" y="15" width="4" height="3" rx=".6"/><rect x="18" y="9" width="4" height="3" rx=".6"/></svg></span><span class="lbl">G-EQ</span></button>
+        <button type="button" data-func="sys"><span class="key"><svg viewBox="0 0 24 24"><path d="M10.3 2h3.4l.5 2.6 1.8.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.8 2.6.5v3.4l-2.6.5-.8 1.8 1.5 2.2-2.4 2.4-2.2-1.5-1.8.8-.5 2.6h-3.4l-.5-2.6-1.8-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.8L2 13.7v-3.4l2.6-.5.8-1.8-1.5-2.2 2.4-2.4 2.2 1.5 1.8-.8z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><span class="lbl">SYS</span></button>
+        <button type="button" data-func="save"><span class="key"><svg viewBox="0 0 24 24"><path d="M3 3h15l3 3v15H3z"/><rect x="7" y="3" width="9" height="6" fill="#1b1d1c"/><rect x="12.5" y="4" width="2" height="4"/><rect x="6" y="13" width="12" height="8" fill="#1b1d1c"/></svg></span><span class="lbl">SAVE</span></button>
+        <button type="button" data-func="home"><span class="key"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10H3z"/><rect x="13" y="13" width="5" height="8" fill="#1b1d1c"/><rect x="6" y="13" width="4" height="4" fill="#1b1d1c"/></svg></span><span class="lbl">HOME</span></button>
+      </div>
+
+      <svg class="bracket br-loop" viewBox="0 0 120 12" aria-hidden="true"><path d="M2 10 32 4v6zM118 10 88 4v6z"/><text x="60" y="10" text-anchor="middle">LOOP</text></svg>
+      <svg class="bracket br-drum" viewBox="0 0 120 12" aria-hidden="true"><path d="M2 10 32 4v6zM118 10 88 4v6z"/><text x="60" y="10" text-anchor="middle">DRUM</text></svg>
+
+      <div class="mods" id="mods" aria-label="Modules (click to switch on or off)"></div>
+
+      <div class="fsw fsw-a-pos"><button class="fsw-btn lit" id="fsw-a" type="button" aria-label="Footswitch A: previous preset">
+        <svg class="ring" viewBox="0 0 126 126" aria-hidden="true"><circle class="arc" cx="63" cy="63" r="50"/></svg><span class="nut"></span></button></div>
+      <div class="fsw fsw-b-pos"><button class="fsw-btn lit" id="fsw-b" type="button" aria-label="Footswitch B: next preset">
+        <svg class="ring" viewBox="0 0 126 126" aria-hidden="true"><circle class="arc" cx="63" cy="63" r="50"/></svg><span class="nut"></span></button></div>
+
+      <div class="tuner" aria-label="Press A and B together for the tuner">
+        <svg viewBox="0 0 226 26" aria-hidden="true"><path class="tl" d="M0 13h80M146 13h80"/>
+          <path class="fork" d="M108 3v13a5 5 0 0 0 10 0V3M113 21v5"/><path class="sq" d="M92 13l3-3 2 6 2-6 3 3h3M134 13l-3-3-2 6-2-6-3 3h-3"/></svg>
+        <span>TUNER</span>
+      </div>
+
+      <!-- right: expression pedal -->
+      <div class="exp-house">
+        <div class="tread" id="tread" title="Expression pedal: drag up/down or use the mouse wheel (display only)">
+          <span class="tread-mark">STOMPSHIFT</span>
+          <input type="range" id="exp" min="0" max="100" value="0" aria-label="Expression pedal">
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="rig-bar">
+      <label class="check cable"><input type="checkbox" id="cable" checked> USB cable plugged in</label>
+      <span class="leds"><span class="led" id="led-usb"></span>USB <span class="led data" id="led-data"></span>DATA</span>
+    </div>
+    <p class="vp-readout small"><span id="lcd-amp"></span> · <span id="lcd-fx"></span></p>
+    <p class="small muted honest">A simulator of the pedal's USB-MIDI protocol: it stores what StompShift writes and shows
+      what the pedal would load. <strong>It makes no sound</strong> and can't reproduce quirks of the real firmware. Its 99 presets
+      are synthetic until you load a backup of a real pedal. Not affiliated with the pedal's maker.</p>
+  </section>
+
+  <div class="side">
+    <details class="card fold" open>
+      <summary><strong>Presets</strong> <span class="muted small" id="preset-count"></span></summary>
+      <input type="search" id="preset-filter" placeholder="Search presets…">
+      <div class="vp-list" id="preset-list"></div>
+      <div class="row gap wrap-row small"><button class="secondary" id="rename" type="button">Rename current preset</button></div>
+    </details>
+
+    <details class="card fold">
+      <summary><strong>User amps (NAM)</strong></summary>
+      <div class="vp-list small" id="amp-list"></div>
+    </details>
+
+    <details class="card fold">
+      <summary><strong>Memory</strong> <span class="muted small">kept on this PC</span></summary>
+      <p class="small muted" id="mem-src"></p>
+      <div class="row gap wrap-row">
+        <label class="button secondary">Load a real pedal backup (.ospreset)<input type="file" id="load-backup" accept=".ospreset,application/json" hidden></label>
+        <button class="secondary" id="export" type="button">Save memory as .ospreset</button>
+        <button class="secondary" id="reset" type="button">Reset virtual pedal</button>
+      </div>
+    </details>
+
+    <details class="card fold">
+      <summary><strong>Fault switches</strong> <span class="muted small">test StompShift's safety checks</span></summary>
+      <div class="faults">
+        <label class="check"><input type="checkbox" data-fault="silent"> Don't answer anything (frozen pedal)</label>
+        <label class="check"><input type="checkbox" data-fault="dropAcks"> Drop the next acknowledgement</label>
+        <label class="check"><input type="checkbox" data-fault="corruptAmpReadback"> Corrupt NAM data when it's read back</label>
+        <label class="check"><input type="checkbox" data-fault="silentAmpReads"> Don't answer user amp reads</label>
+        <label class="check"><input type="checkbox" data-fault="ignorePresetWrites"> Acknowledge preset writes but don't store them</label>
+        <label class="check"><input type="checkbox" data-fault="garbleNextPresetWrite"> Store the next preset write wrongly</label>
+      </div>
+    </details>
+
+    <details class="card fold">
+      <summary><strong>MIDI traffic</strong> <span class="muted small" id="log-count"></span></summary>
+      <div class="row gap small"><label class="check"><input type="checkbox" id="log-reads"> show routine reads</label>
+        <button class="link" id="log-clear" type="button">clear</button></div>
+      <pre class="vp-log" id="log"></pre>
+    </details>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
