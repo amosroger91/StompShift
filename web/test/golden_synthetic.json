@@ -1,0 +1,506 @@
+{
+ "note": "Python hlx2soran results for site/samples/synthetic_worship.hlx (synthetic test preset), written by web/build.py vectors",
+ "base_record": "0000000000000000620000004040404040404040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005000000006000102070304050000000000000000000000000000000000000000",
+ "cases": [
+  {
+   "snapshot": 0,
+   "capture": false,
+   "patch": {
+    "name": "Synthetic Worship",
+    "volume": 80,
+    "chain": [
+     "GATE",
+     "OD/FX",
+     "AMP",
+     "CAB",
+     "MOD",
+     "DELAY",
+     "REVERB",
+     "EQ"
+    ],
+    "modules": {
+     "OD/FX": {
+      "module": "OD/FX",
+      "on": true,
+      "model": 0,
+      "model_name": "Red Comp",
+      "params": {
+       "OUTPUT": 50,
+       "SENSITIVITY": 50
+      }
+     },
+     "AMP": {
+      "module": "AMP",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 30HW",
+      "params": {
+       "GAIN": 35,
+       "BASS": 45,
+       "MIDDLE": 50,
+       "TREBLE": 60,
+       "PRESENCE": 30,
+       "MASTER": 60
+      }
+     },
+     "CAB": {
+      "module": "CAB",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 212",
+      "params": {
+       "MIC": 4,
+       "POSITION": 1,
+       "LOW CUT": 41,
+       "HIGH CUT": 13,
+       "VOLUME": 50
+      }
+     },
+     "MOD": {
+      "module": "MOD",
+      "on": false,
+      "model": 0,
+      "model_name": "Chorus-1",
+      "params": {
+       "INTENSITY": 50,
+       "DEPTH": 50,
+       "RATE": 50
+      }
+     },
+     "DELAY": {
+      "module": "DELAY",
+      "on": true,
+      "model": 1,
+      "model_name": "Digital Delay",
+      "params": {
+       "TIME": 62,
+       "FEEDBACK": 35,
+       "LEVEL": 30
+      }
+     },
+     "REVERB": {
+      "module": "REVERB",
+      "on": true,
+      "model": 4,
+      "model_name": "Shimmer",
+      "params": {
+       "LEVEL": 40,
+       "DECAY": 70,
+       "SHIMMER": 30
+      }
+     },
+     "EQ": {
+      "module": "EQ",
+      "on": true,
+      "model": 0,
+      "model_name": "6-band EQ",
+      "params": {
+       "100Hz": 38,
+       "220Hz": 46,
+       "500Hz": 56,
+       "1.2kHz": 55,
+       "2.5kHz": 52,
+       "6.4kHz": 54
+      }
+     },
+     "GATE": {
+      "module": "GATE",
+      "on": true,
+      "model": 0,
+      "model_name": "Noise Gate",
+      "params": {
+       "THRESHOLD": 38,
+       "DECAY": 40
+      }
+     }
+    }
+   },
+   "record": "620000000000000062000000000707400104000000262800000032320000000006232d323c1e3c0000050401290d320000262e383734360000000000000032323200033e231e0000000328461e005000000006000102030405070000000053796e74686574696320576f72736869",
+   "target_gain": {
+    "value": 0.335,
+    "class": "edge of breakup"
+   }
+  },
+  {
+   "snapshot": 0,
+   "capture": true,
+   "patch": {
+    "name": "Synthetic Worship",
+    "volume": 80,
+    "chain": [
+     "GATE",
+     "OD/FX",
+     "AMP",
+     "CAB",
+     "MOD",
+     "DELAY",
+     "REVERB",
+     "EQ"
+    ],
+    "modules": {
+     "OD/FX": {
+      "module": "OD/FX",
+      "on": true,
+      "model": 0,
+      "model_name": "Red Comp",
+      "params": {
+       "OUTPUT": 50,
+       "SENSITIVITY": 50
+      }
+     },
+     "AMP": {
+      "module": "AMP",
+      "on": true,
+      "model": 33,
+      "model_name": "USER AMP 04",
+      "params": {
+       "GAIN": 50,
+       "BASS": 45,
+       "MIDDLE": 50,
+       "TREBLE": 60,
+       "PRESENCE": 30,
+       "MASTER": 50
+      }
+     },
+     "CAB": {
+      "module": "CAB",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 212",
+      "params": {
+       "MIC": 4,
+       "POSITION": 1,
+       "LOW CUT": 41,
+       "HIGH CUT": 13,
+       "VOLUME": 50
+      }
+     },
+     "MOD": {
+      "module": "MOD",
+      "on": false,
+      "model": 0,
+      "model_name": "Chorus-1",
+      "params": {
+       "INTENSITY": 50,
+       "DEPTH": 50,
+       "RATE": 50
+      }
+     },
+     "DELAY": {
+      "module": "DELAY",
+      "on": true,
+      "model": 1,
+      "model_name": "Digital Delay",
+      "params": {
+       "TIME": 62,
+       "FEEDBACK": 35,
+       "LEVEL": 30
+      }
+     },
+     "REVERB": {
+      "module": "REVERB",
+      "on": true,
+      "model": 4,
+      "model_name": "Shimmer",
+      "params": {
+       "LEVEL": 40,
+       "DECAY": 70,
+       "SHIMMER": 30
+      }
+     },
+     "EQ": {
+      "module": "EQ",
+      "on": true,
+      "model": 0,
+      "model_name": "6-band EQ",
+      "params": {
+       "100Hz": 38,
+       "220Hz": 46,
+       "500Hz": 56,
+       "1.2kHz": 55,
+       "2.5kHz": 52,
+       "6.4kHz": 54
+      }
+     },
+     "GATE": {
+      "module": "GATE",
+      "on": true,
+      "model": 0,
+      "model_name": "Noise Gate",
+      "params": {
+       "THRESHOLD": 38,
+       "DECAY": 40
+      }
+     }
+    }
+   },
+   "record": "620000000000000062000000002107400104000000262800000032320000000006322d323c1e320000050401290d320000262e383734360000000000000032323200033e231e0000000328461e005000000006000102030405070000000053796e74686574696320576f72736869",
+   "target_gain": {
+    "value": 0.335,
+    "class": "edge of breakup"
+   }
+  },
+  {
+   "snapshot": 1,
+   "capture": false,
+   "patch": {
+    "name": "Synthetic Worship",
+    "volume": 80,
+    "chain": [
+     "GATE",
+     "OD/FX",
+     "AMP",
+     "CAB",
+     "MOD",
+     "DELAY",
+     "REVERB",
+     "EQ"
+    ],
+    "modules": {
+     "OD/FX": {
+      "module": "OD/FX",
+      "on": true,
+      "model": 8,
+      "model_name": "Klone",
+      "params": {
+       "VOLUME": 70,
+       "DRIVE": 30,
+       "TONE": 60
+      }
+     },
+     "AMP": {
+      "module": "AMP",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 30HW",
+      "params": {
+       "GAIN": 35,
+       "BASS": 45,
+       "MIDDLE": 50,
+       "TREBLE": 60,
+       "PRESENCE": 30,
+       "MASTER": 60
+      }
+     },
+     "CAB": {
+      "module": "CAB",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 212",
+      "params": {
+       "MIC": 4,
+       "POSITION": 1,
+       "LOW CUT": 41,
+       "HIGH CUT": 13,
+       "VOLUME": 50
+      }
+     },
+     "MOD": {
+      "module": "MOD",
+      "on": true,
+      "model": 0,
+      "model_name": "Chorus-1",
+      "params": {
+       "INTENSITY": 50,
+       "DEPTH": 50,
+       "RATE": 50
+      }
+     },
+     "DELAY": {
+      "module": "DELAY",
+      "on": true,
+      "model": 1,
+      "model_name": "Digital Delay",
+      "params": {
+       "TIME": 62,
+       "FEEDBACK": 35,
+       "LEVEL": 30
+      }
+     },
+     "REVERB": {
+      "module": "REVERB",
+      "on": true,
+      "model": 4,
+      "model_name": "Shimmer",
+      "params": {
+       "LEVEL": 60,
+       "DECAY": 70,
+       "SHIMMER": 30
+      }
+     },
+     "EQ": {
+      "module": "EQ",
+      "on": true,
+      "model": 0,
+      "model_name": "6-band EQ",
+      "params": {
+       "100Hz": 38,
+       "220Hz": 46,
+       "500Hz": 56,
+       "1.2kHz": 55,
+       "2.5kHz": 52,
+       "6.4kHz": 54
+      }
+     },
+     "GATE": {
+      "module": "GATE",
+      "on": true,
+      "model": 0,
+      "model_name": "Noise Gate",
+      "params": {
+       "THRESHOLD": 38,
+       "DECAY": 40
+      }
+     }
+    }
+   },
+   "record": "6200000000000000620000000807070001040000002628000003461e3c00000006232d323c1e3c0000050401290d320000262e383734360000000000000032323200033e231e000000033c461e005000000006000102030405070000000053796e74686574696320576f72736869",
+   "target_gain": {
+    "value": 0.508,
+    "class": "crunch"
+   }
+  },
+  {
+   "snapshot": 1,
+   "capture": true,
+   "patch": {
+    "name": "Synthetic Worship",
+    "volume": 80,
+    "chain": [
+     "GATE",
+     "OD/FX",
+     "AMP",
+     "CAB",
+     "MOD",
+     "DELAY",
+     "REVERB",
+     "EQ"
+    ],
+    "modules": {
+     "OD/FX": {
+      "module": "OD/FX",
+      "on": true,
+      "model": 8,
+      "model_name": "Klone",
+      "params": {
+       "VOLUME": 70,
+       "DRIVE": 30,
+       "TONE": 60
+      }
+     },
+     "AMP": {
+      "module": "AMP",
+      "on": true,
+      "model": 33,
+      "model_name": "USER AMP 04",
+      "params": {
+       "GAIN": 50,
+       "BASS": 45,
+       "MIDDLE": 50,
+       "TREBLE": 60,
+       "PRESENCE": 30,
+       "MASTER": 50
+      }
+     },
+     "CAB": {
+      "module": "CAB",
+      "on": true,
+      "model": 7,
+      "model_name": "Voxy 212",
+      "params": {
+       "MIC": 4,
+       "POSITION": 1,
+       "LOW CUT": 41,
+       "HIGH CUT": 13,
+       "VOLUME": 50
+      }
+     },
+     "MOD": {
+      "module": "MOD",
+      "on": true,
+      "model": 0,
+      "model_name": "Chorus-1",
+      "params": {
+       "INTENSITY": 50,
+       "DEPTH": 50,
+       "RATE": 50
+      }
+     },
+     "DELAY": {
+      "module": "DELAY",
+      "on": true,
+      "model": 1,
+      "model_name": "Digital Delay",
+      "params": {
+       "TIME": 62,
+       "FEEDBACK": 35,
+       "LEVEL": 30
+      }
+     },
+     "REVERB": {
+      "module": "REVERB",
+      "on": true,
+      "model": 4,
+      "model_name": "Shimmer",
+      "params": {
+       "LEVEL": 60,
+       "DECAY": 70,
+       "SHIMMER": 30
+      }
+     },
+     "EQ": {
+      "module": "EQ",
+      "on": true,
+      "model": 0,
+      "model_name": "6-band EQ",
+      "params": {
+       "100Hz": 38,
+       "220Hz": 46,
+       "500Hz": 56,
+       "1.2kHz": 55,
+       "2.5kHz": 52,
+       "6.4kHz": 54
+      }
+     },
+     "GATE": {
+      "module": "GATE",
+      "on": true,
+      "model": 0,
+      "model_name": "Noise Gate",
+      "params": {
+       "THRESHOLD": 38,
+       "DECAY": 40
+      }
+     }
+    }
+   },
+   "record": "6200000000000000620000000821070001040000002628000003461e3c00000006322d323c1e320000050401290d320000262e383734360000000000000032323200033e231e000000033c461e005000000006000102030405070000000053796e74686574696320576f72736869",
+   "target_gain": {
+    "value": 0.508,
+    "class": "crunch"
+   }
+  }
+ ],
+ "thd": [
+  {
+   "drive": 0.5,
+   "thd": 0.0018645206768314242,
+   "gain": 0
+  },
+  {
+   "drive": 2,
+   "thd": 0.027550579490509205,
+   "gain": 0.29373125522976146
+  },
+  {
+   "drive": 5,
+   "thd": 0.12240055201221177,
+   "gain": 0.5099069107329834
+  },
+  {
+   "drive": 20,
+   "thd": 0.3551114869610554,
+   "gain": 0.7122058055028336
+  }
+ ]
+}

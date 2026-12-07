@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { loadNamWasm } from '../site/js/nam.js';
+const [,, wasmPath, namPath, measure, outPath] = process.argv;
+const { NamModel } = await loadNamWasm(readFileSync(wasmPath));
+const m = new NamModel(readFileSync(namPath, 'utf8'));
+const t0 = Date.now();
+let last = 0;
+const c = m.convert(measure, true, (d, t) => { if (Date.now() - last > 5000) { last = Date.now(); console.error(`step ${d}/${t}`); } return true; });
+console.error('convert', measure, (Date.now() - t0) / 1000, 's');
+writeFileSync(outPath, JSON.stringify({ data: Array.from(c.data), factor: c.factor, gain: c.normaliseGainDb }));

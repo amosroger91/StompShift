@@ -1,0 +1,36 @@
+{
+ "_comment": "SYNTHETIC test fixture written for hlx2soran's tests (structure follows HX Edit 3.x .hlx files). Not a real preset.",
+ "version": 6,
+ "data": {
+  "meta": {"name": "Synthetic Worship", "author": "hlx2soran tests", "application": "HX Edit", "build_sha": "test"},
+  "device": 2162694,
+  "tone": {
+   "global": {"@tempo": 72},
+   "dsp0": {
+    "inputA": {"@model": "HelixStomp_AppDSPFlowInput", "noiseGate": true, "threshold": -60, "decay": 0.4},
+    "block0": {"@model": "HD2_DM4RedComp", "@position": 0, "@path": 0, "@enabled": true, "@type": 0},
+    "block1": {"@model": "HD2_DistMinotaur", "@position": 1, "@path": 0, "@enabled": false, "@type": 0,
+               "Gain": 0.3, "Tone": 0.6, "Level": 0.7},
+    "block2": {"@model": "HD2_AmpEssexA30", "@position": 2, "@path": 0, "@enabled": true, "@type": 3, "@cab": "cab0",
+               "Drive": 0.35, "Bass": 0.45, "Cut": 0.2, "Treble": 0.6, "Presence": 0.3, "ChVol": 0.6, "Master": 1.0},
+    "cab0": {"@model": "HD2_CabMicIr_2x12BlueBell", "@enabled": true, "Mic": 0, "Position": 0.5, "Distance": 1.0,
+             "LowCut": 100.0, "HighCut": 6000.0, "Level": 0},
+    "block3": {"@model": "HD2_Chorus70sChorus", "@position": 3, "@path": 0, "@enabled": false, "@type": 4,
+               "Speed": 0.3, "Depth": 0.5},
+    "block4": {"@model": "HD2_DelaySimpleDelay", "@position": 4, "@path": 0, "@enabled": true, "@type": 7,
+               "TempoSync1": true, "SyncSelect1": 8, "Time": 0.5, "Feedback": 0.35, "Mix": 0.3},
+    "block5": {"@model": "HD2_DelayTransistorTape", "@position": 5, "@path": 0, "@enabled": false, "@type": 7,
+               "Time": 0.4, "Feedback": 0.2, "Mix": 0.2},
+    "block6": {"@model": "HD2_ReverbPlateaux", "@position": 6, "@path": 0, "@enabled": true, "@type": 7,
+               "Decay": 0.7, "Predelay": 0.02, "Tone": 0.4, "Mix": 0.4, "PitchMix": 0.3},
+    "block7": {"@model": "HD2_EQSimple3Band", "@position": 7, "@path": 0, "@enabled": true, "@type": 0,
+               "Bass": -3.0, "Mid": 2.0, "Treble": 1.0}
+   },
+   "snapshot0": {"@name": "Verse", "@valid": true, "@tempo": 72,
+                 "blocks": {"dsp0": {"block1": false, "block3": false, "block6": true}}},
+   "snapshot1": {"@name": "Lead", "@valid": true, "@tempo": 72,
+                 "blocks": {"dsp0": {"block1": true, "block3": true}},
+                 "controllers": {"dsp0": {"block6": {"Mix": {"@value": 0.6}}}}}
+  }
+ }
+}

@@ -1,0 +1,10 @@
+# third-party presets, NAM captures, pedal backups and API keys stay local
+.build/
+config.json
+web/site/_local_test/
+web/wasm/target/
+__pycache__/
+.pytest_cache/
+*.nam
+*.ospreset
+node_modules/

@@ -1,0 +1,7 @@
+{
+  "_doc": "Measured unit curves for this pedal. delay_time_ms: list of [raw, ms] points measured on the pedal (null = not measured yet; the converter then assumes linear 0..delay_time_assumed_max_ms and flags every delay time as UNVERIFIED). eq_db_per_side: assumed dB at raw 0/100 (unverified).",
+  "delay_time_ms": null,
+  "delay_time_assumed_max_ms": 1000,
+  "eq_db_per_side": 12,
+  "eq_db_verified": false
+}

@@ -1,0 +1,23 @@
+[package]
+name = "soran-nam-wasm"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "open-stomp-lib's NAM loader/converter as a plain C-ABI WebAssembly module (no wasm-bindgen)"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+serde_json = "1"
+rustfft = "6"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]
