@@ -8,6 +8,7 @@ import { translate } from '../site/js/translate.js';
 import { targetGain, sine, thdOf, thdToGain } from '../site/js/gain.js';
 import * as S from '../site/js/soran.js';
 import { makeOspreset, checkOspreset } from '../site/js/ospreset.js';
+import { scoreName } from '../site/js/select.js';
 
 await loadData();
 let fails = 0; let n = 0;
@@ -74,5 +75,18 @@ for (const v of V.thd || []) {
   close(`thd drive ${v.drive}`, t, v.thd, 1e-6 * Math.max(1, v.thd));
   close(`thd->gain drive ${v.drive}`, thdToGain(t), v.gain, 1e-6);
 }
+// capture-name scoring (every amp x the accuracy test's name pools)
+let nameFails = 0;
+for (const v of V.names || []) {
+  const [sc, rs] = scoreName(v.name, D.helix_map.amps[v.amp]);
+  n++;
+  if (Math.abs(sc - v.score) > 1e-9 || JSON.stringify(rs) !== JSON.stringify(v.reasons)) {
+    fails++;
+    if (nameFails++ < 10) console.log(`MISMATCH name score ${v.amp} "${v.name}"
+  js: ${sc} ${JSON.stringify(rs)}
+  py: ${v.score} ${JSON.stringify(v.reasons)}`);
+  }
+}
+if ((V.names || []).length) console.log(`name scores: ${V.names.length - nameFails}/${V.names.length} match Python`);
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

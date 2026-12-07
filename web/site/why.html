@@ -53,6 +53,16 @@
   .why .chart-note { margin: 12px 0 0; }
   .tip { position: fixed; z-index: 20; max-width: 280px; padding: 8px 11px; border-radius: 8px; font-size: .86rem; line-height: 1.4;
     background: var(--ink); color: var(--bg); pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .why .start { margin-top: 10px; padding: 4px 22px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .why .start h2 { margin-top: 22px; }
+  .why .start h3 { font-size: 1.08rem; margin: 22px 0 4px; }
+  .why .start p { margin: 4px 0 10px; }
+  .why .video { position: relative; aspect-ratio: 16 / 9; margin: 16px 0 6px; border-radius: 10px; overflow: hidden; background: #000; }
+  .why .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .why .glossary { margin-top: 20px; }
+  .why .glossary summary { cursor: pointer; font-weight: 700; }
+  .why .glossary dt { font-weight: 700; margin-top: 10px; }
+  .why .glossary dd { margin: 2px 0 0; line-height: 1.6; }
   .why .end { text-align: center; margin-top: 46px; }
   .why .end .row { justify-content: center; gap: 12px; flex-wrap: wrap; }
 </style>
@@ -80,6 +90,86 @@
       through him.”</p>
     <cite>Colossians 3:17</cite>
   </blockquote>
+
+  <section class="start" aria-labelledby="start-title">
+    <h2 id="start-title">New to guitar gear? Start here</h2>
+    <p>You don't need to know anything technical to use StompShift. Here is the whole idea in plain words.</p>
+
+    <h3>What does an amp do?</h3>
+    <p>An electric guitar is very quiet on its own. The <strong>amp</strong> (amplifier) makes it loud, and it also
+      shapes the sound: sparkly and clean, warm and a little gritty, or thick and distorted. Different amps sound
+      different, which is why guitar players talk about them so much.</p>
+
+    <h3>What are effects?</h3>
+    <p><strong>Effects</strong>, often small boxes called pedals, change the sound further. The ones you hear most in
+      worship music are <strong>reverb</strong> (it sounds like you're playing in a big room), <strong>delay</strong>
+      (an echo that repeats your notes) and <strong>drive</strong> (adds grit). Those long, shimmering guitar swells
+      in worship songs are mostly reverb and delay.</p>
+
+    <h3>So what is an amp modeler?</h3>
+    <p>An <strong>amp modeler</strong> is a small computer, usually in a box you step on, that imitates the sound of
+      many amps and effects. Instead of buying an amp and a board full of pedals, you plug your guitar into one box
+      and pick a sound. It can plug straight into the church sound system, so there's no loud amp on stage. That
+      also helps in a small room, where a real amp is often too loud.</p>
+    <div class="video">
+      <iframe src="https://www.youtube-nocookie.com/embed/DnW9x3WkSfg" title="Video about amp modelers on YouTube"
+        loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+
+    <h3>What is a preset?</h3>
+    <p>A <strong>preset</strong> is a saved recipe: which amp, which effects, and where every knob is set. Many
+      worship guitarists share presets made to sound like a particular song, so you can load the recipe instead of
+      working it out yourself.</p>
+
+    <h3>Where StompShift fits</h3>
+    <p>The <strong>Line&nbsp;6 Helix</strong> is a popular, expensive modeler, and most worship presets online are
+      made for it. The <strong>SORAN Dual Stomp</strong> is a small modeler that costs about $70, but it can't read
+      Helix presets. <strong>StompShift translates a Helix preset into a SORAN preset</strong> and puts it on the
+      pedal for you.</p>
+
+    <h3>Real amps, for free: NAM captures and TONE3000</h3>
+    <p>The SORAN has its own built-in amps, but it can also load a <strong>NAM capture</strong>. A capture is made by
+      playing test sounds through a real amp, recording what comes out, and letting the free
+      <a href="https://www.neuralampmodeler.com/" rel="noopener">Neural Amp Modeler</a> learn to sound like it. The
+      result is a small file that sounds like that exact amp at that exact setting.</p>
+    <p><a href="https://www.tone3000.com/" rel="noopener"><strong>TONE3000</strong></a> is a free community website
+      where players share those captures: thousands of real amps and pedals, many of them the expensive amps heard on
+      worship records. You can browse and download them for free. Each one shows who made it and its license, so
+      please give credit and follow it.</p>
+    <p>StompShift uses this for you. When a Helix preset uses, say, a model of a Vox AC30, StompShift looks for an AC30
+      capture on TONE3000 and suggests the closest match, including how much grit it has. It gives you a link straight
+      to the right search, or, if you sign in to TONE3000, searches from inside StompShift. You can also drop in any
+      capture file you already have. If you skip this step, the pedal's built-in amp is used, and that's fine too.</p>
+    <div class="video">
+      <iframe src="https://www.youtube-nocookie.com/embed/nItTZ8P0lks" title="Video about TONE3000 on YouTube"
+        loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+
+    <h3>What you need</h3>
+    <ul>
+      <li>An electric guitar and a guitar cable</li>
+      <li>A SORAN Dual Stomp and its USB cable</li>
+      <li>A computer with Chrome or Edge (StompShift runs in the browser; there's nothing to install)</li>
+      <li>A Helix preset file (it ends in <code>.hlx</code>) from one of the sites listed further down</li>
+      <li>A way to hear the pedal: the church sound board, or an amp</li>
+      <li>Optional: a free TONE3000 account, for real-amp captures</li>
+    </ul>
+    <p>Then open StompShift, drop the preset file onto the page, and follow the steps. It backs up your pedal first
+      and checks its work, so you can't lose the sounds already on it.</p>
+
+    <details class="glossary">
+      <summary>A few more words you might see</summary>
+      <dl>
+        <dt>Cab (cabinet)</dt><dd>The speaker box. It changes the sound as much as the amp does, so modelers imitate it too.</dd>
+        <dt>Clean / crunch / high gain</dt><dd>How much grit the amp adds: none, some, or a lot. Worship songs mostly use clean to crunch.</dd>
+        <dt>Snapshot</dt><dd>A Helix preset can have a few variations for different parts of a song, such as verse and chorus. StompShift uses one of them.</dd>
+        <dt>NAM capture</dt><dd>A recording-based copy of one real amp at one setting, made with the free Neural Amp Modeler. The SORAN can load one for a closer sound.</dd>
+        <dt>Signal chain</dt><dd>The order the sound goes through: guitar → effects → amp → cab → sound system.</dd>
+      </dl>
+    </details>
+  </section>
 
   <h2>Why I built it</h2>
   <p>I built StompShift for the Lord, and for the guitar player in a small church who has a heart to serve and not

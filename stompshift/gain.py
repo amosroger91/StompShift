@@ -34,6 +34,16 @@ N_SETTLE, N_MEAS = 4800, 9600
 # Voicing ranges (gain at Drive 0, gain at Drive 10) by real-amp family, matched in order on the
 # AmpInfo.real text. Same table drives the JS port (exported to data/helix_map.json).
 VOICING: list[tuple[str, tuple[float, float]]] = [
+    # channel first: a clean channel is clean whatever the amp; Line 6 original high-gain designs
+    ("Clean)", (0.02, 0.45)), ("(Overdrive", (0.6, 1.0)), ("5150III (Red", (0.7, 1.0)), ("original (high gain", (0.6, 1.0)),
+    ("original (doom", (0.6, 1.0)),
+    # bass amps
+    ("SVT", (0.05, 0.5)), ("B-15", (0.0, 0.4)), ("Bass 400", (0.1, 0.65)), ("Carbine", (0.02, 0.45)),
+    ("Aguilar", (0.02, 0.45)), ("Gallien", (0.0, 0.35)), ("Pearce", (0.15, 0.7)), ("Coliseum", (0.1, 0.65)),
+    ("Acoustic 360", (0.02, 0.45)), ("Silver Panel", (0.02, 0.45)), ("Silverface", (0.02, 0.45)), ("Orange bass", (0.15, 0.7)),
+    # modern high gain before the brand-wide families (Rectifier before Mesa, 5150 before Peavey)
+    ("Rectifier", (0.6, 1.0)), ("5150", (0.6, 1.0)), ("Uberschall", (0.6, 1.0)), ("ENGL", (0.6, 1.0)),
+    ("Diezel", (0.6, 1.0)), ("Revv", (0.6, 1.0)), ("Invective", (0.6, 1.0)),
     ("Twin", (0.0, 0.35)), ("Jazz Chorus", (0.0, 0.2)), ("Roland", (0.0, 0.2)), ("Super Reverb", (0.02, 0.45)),
     ("Deluxe Reverb", (0.05, 0.55)), ("Princeton", (0.05, 0.55)), ("Silvertone", (0.05, 0.6)),
     ("Champ", (0.15, 0.7)), ("Tweed Deluxe", (0.15, 0.7)), ("5C3", (0.15, 0.7)), ("Bassman", (0.1, 0.65)),
@@ -88,7 +98,7 @@ def thd_to_gain(thd: float) -> float:
 
 
 def voicing(real: str, clean: bool) -> tuple[float, float]:
-    low = real.lower()
+    low = real.lower().replace("ü", "u")
     for kw, rng in VOICING:
         if kw.lower() in low:
             return rng

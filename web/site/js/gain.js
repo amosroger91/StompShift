@@ -19,7 +19,7 @@ export function thdToGain(thd) {
 }
 
 export function voicing(real, clean) {
-  const low = real.toLowerCase();
+  const low = real.toLowerCase().replace(/ü/g, 'u');
   for (const [kw, rng] of G().voicing) if (low.includes(kw.toLowerCase())) return rng;
   return clean ? G().clean_default : G().dirty_default;
 }

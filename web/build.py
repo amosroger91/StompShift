@@ -27,6 +27,7 @@ sys.path.insert(0, str(PKG_ROOT))
 from open_stomp import Module, Preset  # noqa: E402
 
 from stompshift import gain, helix_map as H  # noqa: E402
+from stompshift import nam_select as NS  # noqa: E402
 
 SITE = WEB / "site"
 DATA_OUT = SITE / "data"
@@ -56,6 +57,7 @@ def export_helix_map() -> dict:
         "drives": {k: {"target": t, "real": r, "confidence": c, "params": p} for k, (t, r, c, p) in H.DRIVES.items()},
         "compressors": {k: {"target": t, "real": r, "confidence": c} for k, (t, r, c) in H.COMPRESSORS.items()},
         "mod_keywords": H.MOD_KEYWORDS, "delay_keywords": H.DELAY_KEYWORDS, "reverb_keywords": H.REVERB_KEYWORDS,
+        "names": {"brands": sorted(NS.BRANDS), "generic": sorted(NS.GENERIC), "channel": sorted(NS.CHANNEL)},
         "gain": {
             "classes": gain.CLASSES, "thd_points": gain.THD_POINTS, "levels": gain.LEVELS,
             "level_weights": gain.LEVEL_WEIGHTS, "sr": gain.SR, "f0": gain.F0, "n_settle": gain.N_SETTLE,
@@ -113,7 +115,20 @@ def export_vectors(folders: list[Path]) -> None:
         y = [math.tanh(drive * v) for v in gain.sine(0.3)[gain.N_SETTLE:]]
         t = gain.thd_of(y)
         thd.append({"drive": drive, "thd": t, "gain": gain.thd_to_gain(t)})
-    out.write_text(json.dumps({"base_record": base.hex(), "cases": cases, "thd": thd}, indent=0), encoding="utf-8")
+    # capture-name scoring on the accuracy test's name pools, every amp (JS must give the same scores)
+    names = []
+    try:
+        sys.path.insert(0, str(PKG_ROOT / "tests"))
+        import accuracy
+        pool = sorted({n for ns in list(accuracy.POOL.values()) + list(accuracy.HOLDOUT.values()) for n in ns})
+        for key, info in H.AMPS.items():
+            for n in pool:
+                sc, rs = NS.score_name(n, info)
+                names.append({"amp": key, "name": n, "score": sc, "reasons": rs})
+    except ImportError:
+        pass
+    out.write_text(json.dumps({"base_record": base.hex(), "cases": cases, "thd": thd, "names": names}, indent=0),
+                   encoding="utf-8")
     print(f"wrote {len(cases)} cases to {out}")
 
 

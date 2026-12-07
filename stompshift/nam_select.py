@@ -51,32 +51,147 @@ class Candidate:
 
 
 # ------------------------------------------------------------------------------------------- scoring
-def _tokens(s: str) -> set[str]:
-    return {t for t in re.split(r"[^a-z0-9]+", s.lower()) if t}
+ROMAN = {"1": "i", "2": "ii", "3": "iii", "4": "iv", "5": "v", "6": "vi"}
+# Words that name a maker, or are common to many amps: they support a match but never make one alone.
+BRANDS = {"vox", "fender", "marshall", "mesa", "boogie", "gibson", "peavey", "orange", "bogner", "ampeg", "aguilar",
+          "roland", "dr", "z", "drz", "paul", "reed", "smith", "prs", "sunn", "victoria", "supro", "silvertone", "engl",
+          "diezel", "revv", "friedman", "soldano", "matchless", "grammatico", "hiwatt", "park", "evh", "trainwreck",
+          "gallien", "krueger", "gk", "pearce", "acoustic", "divided", "ben", "adrian", "circuits", "dumble"}
+GENERIC = {"reverb", "tweed", "bass", "amp", "head", "combo", "custom", "classic", "special", "reissue", "ri", "super",
+           "twin", "deluxe", "top", "boost", "preamp", "amplifier", "the", "a", "of", "by", "and", "with", "style",
+           "original", "line", "plus"}
+CHANNEL = {"normal", "nrm", "bright", "brt", "brilliant", "ch", "channel", "jumped", "jump", "lead", "clean", "rhythm",
+           "drive", "overdrive", "crunch", "red", "blue", "purple", "mega", "i", "ii"}
+
+
+def _tokens(s: str) -> list[str]:
+    """Lower-case word tokens in order, with Mesa-style marks spelled one way ("MKIV", "Mk 4", "Mark 4" and
+    "Mark IV" all give "mark", "iv")."""
+    raw = [t for t in re.split(r"[^a-z0-9]+", s.lower().replace("ü", "u")) if t]
+    out: list[str] = []
+    for t in raw:
+        m = re.fullmatch(r"(mk|mark)(i{1,3}|iv|vi?|[1-6])", t)
+        if m:
+            out += ["mark", ROMAN.get(m.group(2), m.group(2))]
+        elif t == "mk":
+            out.append("mark")
+        elif out and out[-1] == "mark" and t in ROMAN:
+            out.append(ROMAN[t])
+        else:
+            out.append(t)
+    return out
+
+
+def _grams(toks: list[str]) -> set[str]:
+    """Tokens plus adjacent pairs and triples written together, so "JRT 9/15" meets "JRT915", "Lone Star"
+    meets "Lonestar" and "B-15" meets "B15"."""
+    g = set(toks)
+    for n in (2, 3):
+        g |= {"".join(toks[i:i + n]) for i in range(len(toks) - n + 1)}
+    return g
+
+
+def _has_digit(t: str) -> bool:
+    return bool(re.search(r"\d", t))
+
+
+def _is_id(t: str) -> bool:
+    """A model id: letters with digits ("ac30", "jcm800", "5f6") or a Mesa mark ("iv")."""
+    return (_has_digit(t) and bool(re.search(r"[a-z]", t))) or t in ("iii", "iv", "v", "vi")
+
+
+def model_terms(info: AmpInfo) -> tuple[set[str], set[str]]:
+    """(model terms, brand terms) of the real amp. Bracketed text (channel names) is left out. Single model words
+    count, and so do neighbouring words written together ("deluxereverb", "lonestar", "jrt915", "b15"), but
+    brand and generic words only count inside those. Empty for Line 6 original designs: they are not based on
+    a real amp, so no capture can match one (the search query is only a suggestion)."""
+    if info.real.startswith("Line 6 original"):
+        return set(), set()
+    terms: set[str] = set()
+    brands: set[str] = set()
+    for src in (info.real, info.query):
+        seq = [t for t in _tokens(re.sub(r"\([^)]*\)", " ", src)) if t not in CHANNEL]
+        brands |= {t for t in seq if t in BRANDS}
+        seq = [t for t in seq if t not in BRANDS]
+        terms |= {t for t in seq if t not in GENERIC and (len(t) > 1 or _has_digit(t))}
+        terms |= _grams(seq) - set(seq)
+    return terms, brands
+
+
+_ALL_TERMS: Optional[dict[str, set[str]]] = None
+
+
+def _all_terms() -> dict[str, set[str]]:
+    global _ALL_TERMS
+    if _ALL_TERMS is None:
+        from .helix_map import AMPS
+        _ALL_TERMS = {}
+        for a in AMPS.values():
+            _ALL_TERMS.setdefault(a.real, model_terms(a)[0])
+    return _ALL_TERMS
+
+
+def _stems(info: AmpInfo) -> set[str]:
+    """Letter part of this amp's model ids when no other amp shares it: "gsg" for GSG100, "jcm" for JCM800
+    (not "jtm": JTM45 and JTM50 are different amps, nor "svt": SVT and SVT-4 Pro)."""
+    own = model_terms(info)[0]
+    out = set()
+    for w in own:
+        m = re.match(r"([a-z]{3,})\d", w)
+        if not m:
+            continue
+        st = m.group(1)
+        if not any(t.startswith(st) and t not in own for real, ts in _all_terms().items() if real != info.real for t in ts):
+            out.add(st)
+    return out
+
+
+def _is_year(t: str) -> bool:
+    return bool(re.fullmatch(r"(19|20)\d\d|[5-7]\d", t))
+
+
+def _other_terms(info: AmpInfo) -> set[str]:
+    """Model words of every other real amp in the map (for "this name is a different amp")."""
+    own = model_terms(info)[0]
+    return {t for real, ts in _all_terms().items() if real != info.real for t in ts
+            if not t.isdigit() and len(t) >= 4} - own
 
 
 def model_tokens(info: AmpInfo) -> set[str]:
-    """Distinctive tokens of the real amp (e.g. {'vox', 'ac15'})."""
-    toks = _tokens(info.real) | _tokens(info.query)
-    return toks - {"the", "a", "of", "normal", "bright", "ch", "jumped", "lead", "clean", "rhythm", "amp", "original",
-                   "line", "6", "style"}
+    return model_terms(info)[0]
 
 
 def score_name(name: str, info: AmpInfo) -> tuple[float, list[str]]:
-    nt = _tokens(name)
-    want = model_tokens(info)
-    # a wanted token also matches a name token that starts with it ("ac15" in "ac15ch", "jcm800" in "jcm800s")
-    hits = {w for w in want if any(t == w or (re.search(r"\d", w) and t.startswith(w)) for t in nt)}
-    reasons = []
+    toks = _tokens(name)
+    nt = set(toks)
+    grams = _grams(toks)
+    want, brands = model_terms(info)
+    want = want | _stems(info)
+    reasons: list[str] = []
+
+    def hit(w: str) -> bool:
+        return w in grams or (_is_id(w) and any(t.startswith(w) for t in nt))      # "ac15" in "ac15ch"
+
+    hits = {w for w in want if hit(w)}
+    strong = {w for w in hits if not w.isdigit()}
+    numeric = hits - strong
+    bhits = brands & nt
     score = 0.0
-    if hits:
-        score += 10 * len(hits)
-        reasons.append(f"matches {', '.join(sorted(hits))}")
-    # numbers in the model name are the strongest signal (ac15 vs ac30, 800, 45 …)
-    nums = {t for t in want if re.search(r"\d", t)}
-    if nums and not (nums & hits):
-        score -= 8
-        reasons.append("different model number")
+    if strong:   # the first model word identifies the amp; more only confirm it
+        score += 10 + 4 * (len(strong) - 1)
+    score += 3 * len(numeric) + 3 * len(bhits)
+    other = {t for t in _other_terms(info) & grams if not any(t in h or h in t for h in hits)}
+    if strong or (numeric and bhits):
+        reasons.append(f"matches {', '.join(sorted(strong | numeric | bhits))}")
+    if other:   # the name also names a different amp ("Silverface Bassman" is not a tweed Bassman)
+        score -= 6
+        reasons.append(f"also names another amp ({', '.join(sorted(other))})")
+    # model ids are the strongest signal (ac15 vs ac30, jcm800, mark iv vs mark v)
+    ids = {w for w in want if _is_id(w)}
+    if ids and not ids & hits:
+        num = any(_is_id(t) or (t.isdigit() and not _is_year(t)) for t in nt)
+        score -= 8 if num else 3
+        reasons.append("different model number" if num else "no model number in the name")
     cleanish = bool(nt & {"clean", "cln", "crystal", "normal", "edge", "eob"})
     dirty = bool(nt & {"crunch", "drive", "lead", "hi", "high", "gain", "dist", "od", "boost"})
     if info.clean and cleanish:
