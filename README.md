@@ -137,6 +137,50 @@ Writing to a pedal you rely on on Sunday morning should be boring and reversible
   sent, so settings it doesn't understand are kept.
 - **Nothing dangerous at all.** It never flashes firmware or factory-resets the pedal.
 
+## Tested: objective results
+
+What is measured and against what. Nothing here is a listening test: these check that StompShift picks the right
+amp, the right gain and a valid pedal preset, not how the result sounds.
+
+**Against Line 6's own list** ([`tests/accuracy.py`](tests/accuracy.py), run in CI)
+
+| Check | Result |
+|---|---|
+| Helix amp → real amp it is based on, vs Line 6's published "based on" list | **109/109** (100%) |
+| Gain target at Line 6's default amp settings lands in the expected clean / crunch / high-gain band | **111/111** (100%) |
+| Capture choice: the right amp's capture is picked from a pool of 110 capture names (synthetic names) | **110/110** (100%) |
+| Same, on a held-out pool of names written after the scoring was frozen (synthetic names) | **110/110** (100%) |
+| Of those right-amp picks, the gain is within tolerance of the target (tuning pool) | 88/88 |
+| Of those right-amp picks, the closest-gain capture of that amp in the pool (held-out pool) | 82/83 |
+
+**On 229 real presets by other people** ([`tests/real_presets.py`](tests/real_presets.py)), from 12 public
+GitHub repositories. They are not included here because they belong to their authors; point the script at any
+folder of `.hlx` files.
+
+| Check | Result |
+|---|---|
+| Presets parsed | **229/229** (100%) |
+| Amp blocks mapped to a real amp (the one miss is a mic preamp, not a guitar amp) | **245/246** (99.6%) |
+| Preset × snapshot conversions producing a valid 110-byte pedal record that round-trips | **422/422** (100%) |
+| Snapshot gain order: where authors named snapshots *Clean*, *Rhythm*, *Lead*…, the gain target (computed without the name) follows that order | **20/20** decided pairs (2 ties) |
+| Helix blocks the pedal could hold that were converted | **2550/2616** (97.5%) |
+| JavaScript site vs Python tool, same output on every real preset × snapshot (848 cases) | **30,678/30,678** checks |
+
+About a third of all Helix blocks (34.6%) can't make the trip. That is mostly the pedal, not the converter: 18.6%
+are a second block of a type the pedal holds only one of (a second delay, say), and 14.3% are types the pedal
+doesn't have (volume/pan, pitch, wah, send/return, filter). Only 1.7% are blocks with no close SORAN model, such as
+bass DI pedals, ring modulators, bitcrushers and IR blocks whose WAV isn't inside the `.hlx`. Every one is listed in
+the report.
+
+Run them yourself:
+
+```
+python tests/accuracy.py [--holdout] [-v]
+python tests/real_presets.py <folder-with-.hlx-files> [-v]
+python -m pytest tests
+node web/test/crosscheck.mjs
+```
+
 ## Honest limits
 
 - The pedal has **one block per type**. Extra Helix blocks (a second delay, say) are dropped and listed in the report.

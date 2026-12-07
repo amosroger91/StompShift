@@ -1,6 +1,21 @@
 // Gain matching (port of stompshift/gain.py). Heuristic: every result says how it was estimated.
 import { D } from './data.js';
 
+// Python's f"{x:.Nf}" / round(x, N): the exact binary value rounded, exact ties to even (JS toFixed rounds ties up),
+// so the page shows the same numbers as the Python tool.
+export function pyFixed(x, d) {
+  if (!Number.isFinite(x)) return String(x);
+  const neg = x < 0; const s = Math.abs(x).toFixed(100);
+  const [ip, fp] = s.split('.');
+  const keep = fp.slice(0, d); const rest = fp.slice(d);
+  let up = rest[0] > '5' || (rest[0] === '5' && /[1-9]/.test(rest.slice(1)));
+  if (rest[0] === '5' && !/[1-9]/.test(rest.slice(1))) up = Number((d ? keep : ip).slice(-1)) % 2 === 1;
+  let n = BigInt(ip + keep) + (up ? 1n : 0n);
+  let t = n.toString().padStart(d + 1, '0');
+  t = d ? `${t.slice(0, -d)}.${t.slice(-d)}` : t;
+  return (neg && /[1-9]/.test(t) ? '-' : '') + t;
+}
+
 const G = () => D.helix_map.gain;
 
 export function gainClass(g) {
@@ -50,12 +65,12 @@ export function targetGain(preset, ampBlock, ampInfo, snapshotName = null) {
   }
   const d = drive === null ? 0.5 : drive;
   let g = lo + d * (hi - lo);
-  const reasons = [`${ampInfo.real}: voicing range ${lo.toFixed(2)}-${hi.toFixed(2)} on this scale; Drive `
-    + `${drive === null ? '?' : (drive * 10).toFixed(1)} -> ${g.toFixed(2)}`];
+  const reasons = [`${ampInfo.real}: voicing range ${pyFixed(lo, 2)}-${pyFixed(hi, 2)} on this scale; Drive `
+    + `${drive === null ? '?' : pyFixed((drive * 10), 1)} -> ${pyFixed(g, 2)}`];
   if ('Master' in ampBlock.params && typeof ampBlock.params.Master !== 'boolean') {
     const m = ampBlock.norm('Master') || 0.0;
     const add = Math.max(0.0, m - 0.5) * 0.12;
-    if (add > 0.005) { g += add; reasons.push(`Master ${(m * 10).toFixed(1)}: +${add.toFixed(2)} (power-amp breakup)`); }
+    if (add > 0.005) { g += add; reasons.push(`Master ${pyFixed((m * 10), 1)}: +${pyFixed(add, 2)} (power-amp breakup)`); }
   }
   const before = (b) => b.dsp < ampBlock.dsp || (b.dsp === ampBlock.dsp && (b.position < ampBlock.position
     || (b.position === ampBlock.position && b.path <= ampBlock.path)));
@@ -70,7 +85,7 @@ export function targetGain(preset, ampBlock, ampInfo, snapshotName = null) {
     const add = base + per * (pd === null ? 0.5 : pd);
     if (add > 0.005) {
       g += add * (1.0 - Math.min(g, 0.9) * 0.5);
-      reasons.push(`${b.name} on before the amp: +${add.toFixed(2)}`);
+      reasons.push(`${b.name} on before the amp: +${pyFixed(add, 2)}`);
     }
   }
   const h = nameHint(snapshotName || '');
@@ -79,7 +94,7 @@ export function targetGain(preset, ampBlock, ampInfo, snapshotName = null) {
     const nudge = Math.max(-0.06, Math.min(0.06, (hv - g) * 0.2));
     if (Math.abs(nudge) > 0.005) {
       g += nudge;
-      reasons.push(`snapshot name says '${word}': ${nudge >= 0 ? '+' : ''}${nudge.toFixed(2)}`);
+      reasons.push(`snapshot name says '${word}': ${nudge >= 0 ? '+' : ''}${pyFixed(nudge, 2)}`);
     }
   }
   return mk(g, 'hlx', reasons, { voicing: [lo, hi], drive });
@@ -113,9 +128,9 @@ export function measureCapture(model, meta = {}) {
   });
   const g = thds.reduce((acc, t, i) => acc + wts[i] * thdToGain(t), 0);
   const reasons = [`THD ${thds.map((t) => `${(t * 100).toPrecision(2)}%`).join(', ')} at sine peaks `
-    + `${levels.map((a) => (20 * Math.log10(a)).toFixed(0)).join(', ')} dBFS`];
+    + `${levels.map((a) => pyFixed((20 * Math.log10(a)), 0)).join(', ')} dBFS`];
   const tt = String(meta.tone_type || '').toLowerCase();
-  if (tt in G().tone_type) reasons.push(`file metadata tone_type '${tt}' (~${G().tone_type[tt].toFixed(2)})`);
+  if (tt in G().tone_type) reasons.push(`file metadata tone_type '${tt}' (~${pyFixed(G().tone_type[tt], 2)})`);
   return mk(g, 'measured', reasons, { thd: thds, levels, tone_type: tt || null });
 }
 
@@ -133,6 +148,6 @@ export function matchBonus(target, cap) {
   const trust = cap.source === 'measured' ? 1.0 : 0.6;
   let bonus = d < 0.5 ? trust * (8.0 - 28.0 * d) : -6.0 * trust;
   bonus = Math.max(-6.0, bonus);
-  return [bonus, `gain ${cap.class} (${cap.value.toFixed(2)}, ${cap.source}) vs target ${target.class} `
-    + `(${target.value.toFixed(2)}): ${bonus >= 0 ? '+' : ''}${bonus.toFixed(1)}`];
+  return [bonus, `gain ${cap.class} (${pyFixed(cap.value, 2)}, ${cap.source}) vs target ${target.class} `
+    + `(${pyFixed(target.value, 2)}): ${bonus >= 0 ? '+' : ''}${pyFixed(bonus, 1)}`];
 }

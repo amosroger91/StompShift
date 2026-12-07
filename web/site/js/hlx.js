@@ -116,8 +116,8 @@ export class HelixPreset {
     const out = new HelixPreset({ ...this, blocks, warnings: [...this.warnings] });
     out.tempo = this.tempo || snap.tempo;
     if (snap.tempo && this.tempo && Math.abs(Number(snap.tempo) - Number(this.tempo)) > 0.01) {
-      out.warnings.push(`snapshot '${snap.name}' stores tempo ${snap.tempo} but the preset tempo is `
-        + `${this.tempo} BPM; using the preset tempo (HX default 'Per Preset')`);
+      out.warnings.push(`snapshot '${snap.name}' stores tempo ${Number(Number(snap.tempo).toPrecision(6))} but the preset tempo is `
+        + `${Number(Number(this.tempo).toPrecision(6))} BPM; using the preset tempo (HX default 'Per Preset')`);
     }
     return out;
   }
@@ -196,7 +196,7 @@ export function delayTimeMs(b, tempo) {
     const sel = b.params.SyncSelect1;
     if (Number.isInteger(sel) && sel >= 1 && sel <= SYNC_NOTES.length) return noteBeats(SYNC_NOTES[sel - 1]) * 60000.0 / Number(tempo);
   }
-  const t = b.params.Time;
-  if (isNum(t)) return Number(t) * 1000.0;
+  // "Time" on most delays; Dual Delay has "Left Time"/"Right Time": the SORAN has one delay, so use the left
+  for (const pid of ['Time', 'Left Time']) if (isNum(b.params[pid])) return Number(b.params[pid]) * 1000.0;
   return null;
 }

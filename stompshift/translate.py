@@ -105,6 +105,7 @@ def translate(preset: HelixPreset, snapshot: Optional[int] = 0, capture: Optiona
     mods: dict[str, S.ModuleSetting] = {}
     order: list[str] = []          # SORAN modules in Helix signal order
     used: dict[str, Block] = {}
+    cut_blocks: list[Block] = []
 
     def claim(module: str, b: Block) -> bool:
         if module in used:
@@ -204,6 +205,8 @@ def translate(preset: HelixPreset, snapshot: Optional[int] = 0, capture: Optiona
         elif cat == "EQ":
             if b.model == "L6SPB_AcousGtrSim":
                 report.append(ReportItem(_label(b), "dropped", None, ["acoustic simulator: no SORAN equivalent"]))
+            elif b.model == "HD2_EQLowCutHighCut":
+                cut_blocks.append(b)
             elif claim("EQ", b):
                 _eq(b, mods, report, unverified)
         elif cat == "Volume/Pan":
@@ -212,6 +215,9 @@ def translate(preset: HelixPreset, snapshot: Optional[int] = 0, capture: Optiona
                                       "addressable over USB); use the preset VOL instead"]))
         else:
             report.append(ReportItem(_label(b), "dropped", None, [f"no SORAN equivalent for {cat} blocks"]))
+
+    for b in cut_blocks:
+        _fold_cuts(b, mods, report, unverified)
 
     # Helix input gate -> SORAN GATE (if no gate block was used)
     if "GATE" not in used:
@@ -382,6 +388,9 @@ def _delay(b: Block, target: str, tempo: float, mods, report, unverified):
     model = S.model_index("DELAY", target)
     ms = delay_time_ms(b, tempo)
     notes = [f"{b.name} -> SORAN {target}"]
+    if ms is None:
+        ms = 500.0
+        notes.append("no delay time in this block: 500 ms used, set it by ear or tap")
     if b.params.get("TempoSync1"):
         sel = b.params.get("SyncSelect1")
         notes.append(f"tempo-synced {b.display('SyncSelect1')} at {tempo:g} BPM = {ms:.0f} ms "
@@ -499,6 +508,31 @@ def _shelf(f, f0, g, low=True):
     return g * (s if low else 1.0 - s)
 
 
+def _fold_cuts(b: Block, mods, report, unverified):
+    """A Low/High Cut EQ block becomes the SORAN cab's LOW/HIGH CUT (the narrower of the two wins)."""
+    cab = mods.get("CAB")
+    if cab is None:
+        report.append(ReportItem(_label(b), "dropped", None, ["Low/High Cut needs a SORAN cab to carry it; no cab here"]))
+        return
+    if not b.enabled:
+        report.append(ReportItem(_label(b), "dropped", None, ["Low/High Cut is bypassed in this preset; cab cuts unchanged"]))
+        return
+    lc = float(b.params.get("LowCut", 19.9))
+    hc = float(b.params.get("HighCut", 20100.0))
+    t = S.tables()
+    lcr = max(cab.params["LOW CUT"], S.low_cut_raw(lc))
+    hcr = min(cab.params["HIGH CUT"], S.high_cut_raw(hc))
+    cab.params["LOW CUT"], cab.params["HIGH CUT"] = lcr, hcr
+    notes = [f"Low Cut {lc:.0f} Hz / High Cut {hc:.0f} Hz -> CAB LOW CUT {t['cab_low_cut_hz'][lcr]} Hz, "
+             f"HIGH CUT {t['cab_high_cut_hz'][hcr]} Hz"]
+    if hc < 5000:
+        notes.append(f"high cut {hc:.0f} Hz is below the SORAN minimum (5000 Hz)")
+    if lc > 1000:
+        notes.append(f"low cut {lc:.0f} Hz is above the SORAN maximum (1000 Hz)")
+    unverified.append("CAB LOW/HIGH CUT: Hz from the official app's display tables, not yet measured on the pedal")
+    report.append(ReportItem(_label(b), "approximate", "CAB: LOW/HIGH CUT", notes))
+
+
 def _eq(b: Block, mods, report, unverified):
     """Evaluate the Helix EQ curve at the SORAN band centres (approximate filter shapes)."""
     P = b.params
@@ -512,7 +546,8 @@ def _eq(b: Block, mods, report, unverified):
             curve = lambda f: gains[min(range(10), key=lambda i: abs(math.log(f / SOR10[i])))]  # noqa: E731
             notes = ["10 Band Graphic -> SORAN 10-band EQ (same band centres)"]
     elif b.model == "HD2_EQSimple3Band":
-        lo, mid, hi = (float(P.get(k, 0)) for k in ("Bass", "Mid", "Treble"))
+        lo, mid, hi = (float(P.get(k, P.get(alt, 0))) for k, alt in
+                       (("LowGain", "Bass"), ("MidGain", "Mid"), ("HighGain", "Treble")))
         mf = float(P.get("MidFreq", 750))
         curve = lambda f: _shelf(f, 200, lo) + _peak(f, mf, mid, 0.7) + _shelf(f, 3000, hi, low=False)  # noqa: E731
     elif b.model == "HD2_EQParametric":
@@ -522,12 +557,17 @@ def _eq(b: Block, mods, report, unverified):
     elif b.model == "HD2_EQLowShelfHighShelf":
         curve = lambda f: (_shelf(f, float(P.get("LowFreq", 100)), float(P.get("LowGain", 0)))  # noqa: E731
                            + _shelf(f, float(P.get("HighFreq", 5000)), float(P.get("HighGain", 0)), low=False))
+    elif b.model == "HD2_CaliQ":
+        bands = [(80, "80Hz"), (240, "240Hz"), (750, "750Hz"), (2200, "2200Hz"), (6600, "6600Hz")]
+        gains = [(f, float(P.get(k, 0))) for f, k in bands]
+        curve = lambda f: sum(_peak(f, f0, g, 1.0) for f0, g in gains)  # noqa: E731
+        notes.append("Cali Q graphic: bands approximated as Q 1.0 peaks")
     elif b.model == "HD2_EQSimpleTilt":
         t = float(P.get("Tilt", 0))
         curve = lambda f: max(-12, min(12, t * math.log2(f / 1000) / 4))  # noqa: E731
     if curve is None:
-        report.append(ReportItem(_label(b), "dropped", None, ["EQ type not modelled (e.g. Low/High Cut, Cali Q); "
-                                                              "use the CAB LOW/HIGH CUT instead"]))
+        report.append(ReportItem(_label(b), "dropped", None, ["EQ type not modelled; use the CAB LOW/HIGH CUT or "
+                                                              "the SORAN EQ by ear"]))
         return
     if b.model == "HD2_EQGraphic10Band":
         bands = SOR10

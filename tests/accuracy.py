@@ -285,11 +285,20 @@ def capture_rows(holdout=False):
         # channel check: the picked capture's gain (from its name) near the target
         if ok and target is not None and not math.isnan(pick[4].value):
             ok_ch = abs(pick[4].value - target.value) < 0.3
+            # fair version: among this amp's captures in the pool, was the pick (one of) the closest in gain?
+            same = [abs(x[4].value - target.value) for x in ranked if x[2] == fam and not math.isnan(x[4].value)]
+            best = abs(pick[4].value - target.value) <= min(same) + 0.05
         else:
-            ok_ch = None
+            ok_ch = best = None
         rows.append((key, ok, got, f"want {fam}" + ("" if ok_ch is None else ("; channel ok" if ok_ch else
-                                                                              f"; channel off (target {target.label})"))))
+                                                                              f"; channel off (target {target.label})"))
+                     + ("" if best is None else ("; closest available" if best else "; a closer-gain capture existed"))))
     return rows
+
+
+def best_score(rows):
+    hits = [r for r in rows if r[1] and ("closest available" in r[3] or "closer-gain" in r[3])]
+    return sum("closest available" in r[3] for r in hits), len(hits)
 
 
 def channel_score(rows):
@@ -310,8 +319,11 @@ def report(verbose=False, holdout=False):
             c, n = channel_score(rows)
             res["3b. right channel"] = (c, n)
             print(f"   of the right-amp picks, gain/channel close to the target: {c}/{n}")
+            b, nb = best_score(rows)
+            res["3c. closest-gain capture"] = (b, nb)
+            print(f"   of the right-amp picks, the closest-gain capture of that amp in the pool: {b}/{nb}")
         for r in rows:
-            if r[1] is False or (verbose and r[1] is None) or (verbose and "channel off" in str(r[3])):
+            if r[1] is False or (verbose and r[1] is None) or (verbose and ("channel off" in str(r[3]) or "closer-gain" in str(r[3]))):
                 print(f"   {'MISS' if r[1] is False else '    '} {r[0]:18} got {r[2]}  ({r[3]})")
     return res
 

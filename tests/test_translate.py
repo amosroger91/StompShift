@@ -43,3 +43,56 @@ def test_cab_cut_tables():
     assert soran.low_cut_raw(20) == 0 and soran.low_cut_raw(1000) == 100
     assert soran.high_cut_raw(20000) == 100 and soran.high_cut_raw(5000) == 0
     assert soran.tables()["cab_low_cut_hz"][soran.low_cut_raw(80)] in (78, 81)
+
+
+def _with_eq(hlx_path, model, params):
+    """The synthetic preset with its EQ block swapped for another Helix EQ model (synthetic test data)."""
+    import json
+    d = json.loads(hlx_path.read_text(encoding="utf-8"))
+
+    def walk(o):
+        if isinstance(o, dict):
+            if str(o.get("@model", "")).startswith("HD2_EQ"):
+                keep = {k: v for k, v in o.items() if k.startswith("@")}
+                o.clear()
+                o.update(keep, **params)
+                o["@model"] = model
+                o["@enabled"] = True
+                return True
+            return any(walk(v) for v in o.values())
+        if isinstance(o, list):
+            return any(walk(v) for v in o)
+        return False
+
+    assert walk(d)
+    return hlx.parse(d)
+
+
+def test_simple_eq_uses_helix_param_names(hlx_path):
+    # Helix stores Simple EQ as LowGain/MidGain/HighGain; a +6 dB low shelf must not come out flat
+    c = translate(_with_eq(hlx_path, "HD2_EQSimple3Band", {"LowGain": 6.0, "MidGain": 0.0, "HighGain": -6.0,
+                                                            "MidFreq": 750.0, "Level": 0.0}), snapshot=0)
+    p = c.patch.modules["EQ"].params
+    bands = [v for k, v in p.items() if k not in ("GAIN", "VOLUME")]
+    assert bands[0] > 50 and bands[-1] < 50
+
+
+def test_low_high_cut_folds_into_cab(hlx_path):
+    c = translate(_with_eq(hlx_path, "HD2_EQLowCutHighCut", {"LowCut": 120.0, "HighCut": 5300.0, "Level": 0.0}),
+                  snapshot=0)
+    t = soran.tables()
+    cab = c.patch.modules["CAB"].params
+    assert 110 <= t["cab_low_cut_hz"][cab["LOW CUT"]] <= 130
+    assert 5200 <= t["cab_high_cut_hz"][cab["HIGH CUT"]] <= 5400   # narrower than the cab's own ~6 kHz
+    assert any(r.target == "CAB: LOW/HIGH CUT" for r in c.report)
+
+
+def test_drive_maps_name_real_helix_params():
+    import json
+    from pathlib import Path
+    from stompshift import helix_map as H
+    models = json.loads((Path(H.__file__).parent / "data" / "helix_models.json").read_text(encoding="utf-8"))["models"]
+    for mid, (target, _real, _conf, pmap) in H.DRIVES.items():
+        ids = {p[0] for p in models[mid]["p"]}
+        assert set(pmap.values()) <= ids, mid
+        assert set(pmap) <= set(soran.param_names("OD/FX", soran.model_index("OD/FX", target))), mid

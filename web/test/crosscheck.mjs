@@ -2,10 +2,11 @@
 // (.build/vectors.json): same patch, same 110-byte record, same report structure, same gain target.
 // Also checks SysEx framing against open-stomp-lib's documented byte strings. Exit code 1 on any mismatch.
 import { readFileSync, existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { loadData, unhex, hex, D } from '../site/js/data.js';
 import { parse } from '../site/js/hlx.js';
 import { translate } from '../site/js/translate.js';
-import { targetGain, sine, thdOf, thdToGain } from '../site/js/gain.js';
+import { pyFixed, targetGain, sine, thdOf, thdToGain } from '../site/js/gain.js';
 import * as S from '../site/js/soran.js';
 import { makeOspreset, checkOspreset } from '../site/js/ospreset.js';
 import { scoreName } from '../site/js/select.js';
@@ -39,6 +40,8 @@ if (!existsSync(vpath)) { console.log('no .build/vectors.json: run python web/bu
 const V = JSON.parse(readFileSync(vpath, 'utf8'));
 const base = unhex(V.base_record);
 const dirs = [new URL('../../tests/data/', import.meta.url), new URL('../../../../downloads/hlx/mattbreit-hxstomp/', import.meta.url)];
+// extra local preset folders (vectors built with build.py --vectors-from); never committed
+for (const d of (process.env.CROSS_DIRS || '').split(';').filter(Boolean)) dirs.push(pathToFileURL(d.endsWith('/') ? d : d + '/'));
 for (const c of V.cases) {
   const dir = dirs.find((d) => existsSync(new URL(c.file, d)));
   if (!dir) { console.log('skip (file not here)', c.file); continue; }
@@ -60,7 +63,7 @@ for (const c of V.cases) {
   const t = targetGain(conv.preset, conv.ampBlock, conv.ampInfo, sname);
   if (c.target_gain === null) eq(`${tag} gain`, t, null);
   else {
-    close(`${tag} gain value`, Math.round(t.value * 1000) / 1000, c.target_gain.value, 1e-9);
+    close(`${tag} gain value`, Number(pyFixed(t.value, 3)), c.target_gain.value, 1e-9);
     eq(`${tag} gain class`, t.class, c.target_gain.class);
     eq(`${tag} gain reasons`, t.reasons, c.target_gain.reasons);
   }

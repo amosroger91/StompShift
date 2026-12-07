@@ -3,19 +3,20 @@ import { loadNamWasm } from './nam.js';
 import { loadData } from './data.js';
 import { measureCapture } from './gain.js';
 
-let nam = null;
+let loading = null;
 let progressCb = () => true;
-async function ready() {
-  if (!nam) {
-    await loadData();
-    nam = await loadNamWasm(null, (d, t) => progressCb(d, t));
+function ready() {   // one shared load: the background warm-up and a real request never fetch the wasm twice
+  if (!loading) {
+    loading = (async () => { await loadData(); return loadNamWasm(null, (d, t) => progressCb(d, t)); })();
+    loading.catch(() => { loading = null; });   // let a later request retry after a failed download
   }
-  return nam;
+  return loading;
 }
 
 self.onmessage = async (e) => {
   const { id, type, text, measure } = e.data;
   try {
+    if (type === 'warm') { await ready(); self.postMessage({ id, ok: true, result: null }); return; }   // background prefetch
     const { NamModel } = await ready();
     const m = new NamModel(text);
     try {

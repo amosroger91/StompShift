@@ -41,6 +41,7 @@ export function translate(preset, { snapshot = 0, capture = null, name = null, v
   const mods = {};
   const order = [];
   const used = {};
+  const cutBlocks = [];
 
   const claim = (module, b) => {
     if (module in used) {
@@ -120,6 +121,7 @@ export function translate(preset, { snapshot = 0, capture = null, name = null, v
       if (claim('REVERB', b)) reverbBlock(b, target, mods, report);
     } else if (cat === 'EQ') {
       if (b.model === 'L6SPB_AcousGtrSim') report.push(item(label(b), 'dropped', null, ['acoustic simulator: no SORAN equivalent']));
+      else if (b.model === 'HD2_EQLowCutHighCut') cutBlocks.push(b);
       else if (claim('EQ', b)) eqBlock(b, mods, report, unverified);
     } else if (cat === 'Volume/Pan') {
       report.push(item(label(b), 'dropped', null, ['volume/pan blocks have no SORAN block (a Dual Stomp expression pedal is not '
@@ -128,6 +130,7 @@ export function translate(preset, { snapshot = 0, capture = null, name = null, v
       report.push(item(label(b), 'dropped', null, [`no SORAN equivalent for ${cat} blocks`]));
     }
   }
+  for (const b of cutBlocks) foldCuts(b, mods, report, unverified);
   if (!('GATE' in used)) inputGate(preset, mods, report);
 
   const chain = chainOf(order);
@@ -273,8 +276,12 @@ function modBlock(b, target, mods, report) {
 
 function delayBlock(b, target, tempo, mods, report, unverified) {
   const model = S.modelIndex('DELAY', target);
-  const ms = delayTimeMs(b, tempo);
+  let ms = delayTimeMs(b, tempo);
   const notes = [`${b.name} -> SORAN ${target}`];
+  if (ms === null) {
+    ms = 500.0;
+    notes.push('no delay time in this block: 500 ms used, set it by ear or tap');
+  }
   if (b.params.TempoSync1) {
     notes.push(`tempo-synced ${b.display('SyncSelect1')} at ${tempo} BPM = ${Number(ms).toFixed(0)} ms (SORAN has no delay tempo sync; time is fixed)`);
   }
@@ -376,6 +383,24 @@ function shelf(f, f0, g, low = true) {
   return g * (low ? s : 1.0 - s);
 }
 
+function foldCuts(b, mods, report, unverified) {
+  const cab = mods.CAB;
+  if (!cab) { report.push(item(label(b), 'dropped', null, ['Low/High Cut needs a SORAN cab to carry it; no cab here'])); return; }
+  if (!b.enabled) { report.push(item(label(b), 'dropped', null, ['Low/High Cut is bypassed in this preset; cab cuts unchanged'])); return; }
+  const lc = Number(b.params.LowCut ?? 19.9);
+  const hc = Number(b.params.HighCut ?? 20100.0);
+  const t = D.soran_tables;
+  const lcr = Math.max(cab.params['LOW CUT'], S.lowCutRaw(lc));
+  const hcr = Math.min(cab.params['HIGH CUT'], S.highCutRaw(hc));
+  cab.params['LOW CUT'] = lcr; cab.params['HIGH CUT'] = hcr;
+  const notes = [`Low Cut ${lc.toFixed(0)} Hz / High Cut ${hc.toFixed(0)} Hz -> CAB LOW CUT ${t.cab_low_cut_hz[lcr]} Hz, `
+    + `HIGH CUT ${t.cab_high_cut_hz[hcr]} Hz`];
+  if (hc < 5000) notes.push(`high cut ${hc.toFixed(0)} Hz is below the SORAN minimum (5000 Hz)`);
+  if (lc > 1000) notes.push(`low cut ${lc.toFixed(0)} Hz is above the SORAN maximum (1000 Hz)`);
+  unverified.push('CAB LOW/HIGH CUT: Hz from the official app\'s display tables, not yet measured on the pedal');
+  report.push(item(label(b), 'approximate', 'CAB: LOW/HIGH CUT', notes));
+}
+
 function eqBlock(b, mods, report, unverified) {
   const P = b.params;
   let curve = null;
@@ -394,19 +419,24 @@ function eqBlock(b, mods, report, unverified) {
       notes = ['10 Band Graphic -> SORAN 10-band EQ (same band centres)'];
     }
   } else if (b.model === 'HD2_EQSimple3Band') {
-    const lo = num('Bass'); const mid = num('Mid'); const hi = num('Treble'); const mf = num('MidFreq', 750);
+    const lo = num('LowGain', P.Bass ?? 0); const mid = num('MidGain', P.Mid ?? 0); const hi = num('HighGain', P.Treble ?? 0);
+    const mf = num('MidFreq', 750);
     curve = (f) => shelf(f, 200, lo) + peak(f, mf, mid, 0.7) + shelf(f, 3000, hi, false);
   } else if (b.model === 'HD2_EQParametric') {
     curve = (f) => shelf(f, num('LowFreq', 100), num('LowGain')) + peak(f, num('MidFreq', 1000), num('MidGain'), num('MidQ', 0.7))
       + shelf(f, num('HighFreq', 5000), num('HighGain'), false);
   } else if (b.model === 'HD2_EQLowShelfHighShelf') {
     curve = (f) => shelf(f, num('LowFreq', 100), num('LowGain')) + shelf(f, num('HighFreq', 5000), num('HighGain'), false);
+  } else if (b.model === 'HD2_CaliQ') {
+    const gains = [[80, '80Hz'], [240, '240Hz'], [750, '750Hz'], [2200, '2200Hz'], [6600, '6600Hz']].map(([f, k]) => [f, num(k)]);
+    curve = (f) => gains.reduce((a, [f0, g]) => a + peak(f, f0, g, 1.0), 0);
+    notes.push('Cali Q graphic: bands approximated as Q 1.0 peaks');
   } else if (b.model === 'HD2_EQSimpleTilt') {
     const t = num('Tilt');
     curve = (f) => Math.max(-12, Math.min(12, t * Math.log2(f / 1000) / 4));
   }
   if (!curve) {
-    report.push(item(label(b), 'dropped', null, ['EQ type not modelled (e.g. Low/High Cut, Cali Q); use the CAB LOW/HIGH CUT instead']));
+    report.push(item(label(b), 'dropped', null, ['EQ type not modelled; use the CAB LOW/HIGH CUT or the SORAN EQ by ear']));
     return;
   }
   let params; let model;

@@ -613,6 +613,9 @@ async function init() {
     $('slot-empty').querySelector('p').innerHTML = 'Installing on the pedal needs <strong>Chrome or Edge on a computer</strong> (this browser has no Web MIDI). You can still drop a backup <code>.ospreset</code> above and download the converted preset.';
   }
   renderLibrary();
+  // Quietly fetch and compile the NAM wasm in the worker now, so it's ready before the first capture needs it.
+  const warm = () => nam('warm', {}).catch(() => {});   // a failure here resurfaces (with a message) on first real use
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 2000 }); else setTimeout(warm, 500);
   window.stompshift = { st, D, S };   // for debugging in the console
 }
 init();

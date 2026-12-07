@@ -280,9 +280,11 @@ def delay_time_ms(b: Block, tempo: Optional[float]) -> Optional[float]:
         sel = b.params.get("SyncSelect1")
         if isinstance(sel, int) and 1 <= sel <= len(SYNC_NOTES):
             return note_beats(SYNC_NOTES[sel - 1]) * 60000.0 / float(tempo)
-    t = b.params.get("Time")
-    if isinstance(t, (int, float)) and not isinstance(t, bool):
-        return float(t) * 1000.0
+    # "Time" on most delays; Dual Delay has "Left Time"/"Right Time": the SORAN has one delay, so use the left
+    for pid in ("Time", "Left Time"):
+        t = b.params.get(pid)
+        if isinstance(t, (int, float)) and not isinstance(t, bool):
+            return float(t) * 1000.0
     return None
 
 
