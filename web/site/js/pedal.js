@@ -164,7 +164,7 @@ export class Pedal {
       }
     }
     return {
-      format: 'open-stomp-presets', version: 1, createdBy: 'hlx2soran-web 0.2 (Web MIDI)',
+      format: 'open-stomp-presets', version: 1, createdBy: 'StompShift-web 0.2 (Web MIDI)',
       created: new Date().toISOString(), device: { product: this.product, firmware: this.firmware },
       presets: this.presets.map((p, i) => (p ? { index: i, name: p.name, record: Array.from(S.encodeRecord(p), (b) => b.toString(16).padStart(2, '0')).join('') } : null)).filter(Boolean),
       models,

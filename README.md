@@ -1,128 +1,131 @@
-# hlx2soran — Helix `.hlx` → SORAN Dual Stomp preset converter
+<p align="center">
+  <picture>
+    <source srcset="web/site/assets/logo.png" media="(prefers-color-scheme: dark)">
+    <img src="web/site/assets/logo-light.png" alt="StompShift" width="520">
+  </picture>
+</p>
 
-Converts Line 6 Helix / HX Stomp / HX Effects presets into SORAN Dual Stomp (Lite) presets, swaps the
-Helix amp for a NAM capture of the real amp it models, keeps a local library of song presets, and installs
-them on the pedal over USB-MIDI.
+<p align="center">
+  <b>Turn Line 6 Helix / HX Stomp presets into SORAN Dual Stomp presets, with a matching NAM amp capture.</b><br>
+  Runs entirely in your browser. Nothing is uploaded.
+</p>
 
-Built on (not reinventing) these open-source projects:
+<p align="center">
+  <a href="https://amosroger91.github.io/StompShift/"><b>▶ Live app</b></a> ·
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="docs/how-it-works.md">How it works</a> ·
+  <a href="docs/cli.md">Command line</a> ·
+  <a href="docs/development.md">Development</a>
+</p>
 
-| Project | Used for | License |
-|---|---|---|
-| [open-stomp-lib](https://github.com/JackMechem/open-stomp-lib) 0.7.1 (Python wheel) | pedal protocol, sync, preset records, `save_preset`, NAM→pedal conversion, user-slot upload/read-back | MIT/Apache-2.0 |
-| [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) | `.ospreset` file format (import/export/backup); official-app display tables recovered by its static analysis | MIT/Apache-2.0 |
-| [helix-viewer](https://github.com/adman234/helix-viewer) | Helix model database (677 models, parameter ranges/units) → `data/helix_models.json` | MIT |
-| [m-vave-tankG-codec](https://github.com/Mekuze44/m-vave-tankG-codec) | reviewed: a 21-byte codec for a different pedal (M-VAVE Tank-G); not reusable for SORAN, but a model for adding more device backends | — |
+<p align="center">
+  <a href="https://github.com/amosroger91/StompShift/actions/workflows/pages.yml"><img src="https://github.com/amosroger91/StompShift/actions/workflows/pages.yml/badge.svg" alt="Pages deploy"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-orange" alt="MIT license"></a>
+</p>
 
-## Usage
+---
 
-```powershell
-# in this folder; needs Python 3.10+ and open-stomp-lib 0.7.1
-python -m hlx2soran backup                     # read-only full pedal backup
-python -m hlx2soran parse  FILE.hlx
-python -m hlx2soran captures FILE.hlx           # NAM candidates (pedal slots, local files, TONE3000)
-python -m hlx2soran convert FILE.hlx --song "So Will I (100 Billion X)" --artist "Hillsong UNITED" --capture 1 --slot 99
-python -m hlx2soran validate SLUG               # software-only checks
-python -m hlx2soran install SLUG --slot 99 --approve-name "Boutique Bass"
-python -m hlx2soran serve                       # web UI at http://127.0.0.1:8765
-python -m pytest tests -q
-```
+## What it does
 
-`--snapshot N` picks a Helix snapshot (1-based); convert the same file once per snapshot to get e.g. verse and
-lead presets. The official Stomp Manager must be closed while hlx2soran talks to the pedal (one program per MIDI port).
+Plenty of song-specific guitar presets exist for Line 6 Helix and HX Stomp. The SORAN Dual Stomp (Lite) is a much
+cheaper pedal that plays NAM captures, but nothing reads Helix presets for it. StompShift bridges the two:
 
-## Pipeline
+1. **Reads your `.hlx` file.** It accepts presets from Helix Floor / LT / Rack / Native, HX Stomp (XL),
+   HX Effects and POD Go, including snapshots.
+2. **Finds the real amp.** Every Helix guitar amp model (94 of them) is mapped to the real amp it is based on.
+3. **Matches a NAM capture.** It ranks your own `.nam` files, or TONE3000 captures, by amp match *and by gain*.
+   A clean Vox preset gets a clean Vox capture, not a crunch one.
+4. **Translates every block** to the pedal's closest equivalent: drive, amp, cab, modulation, delay, reverb, gate
+   and EQ. A report lists every difference, every dropped block and every value that is approximate.
+5. **Writes a preset.** You can download an `.ospreset` for
+   [Open Stomp Manager](https://github.com/JackMechem/open-stomp-manager), or install straight onto the pedal over
+   USB from Chrome or Edge.
 
-```
-.hlx ─ hlx.py ─▶ ordered blocks + snapshots ─ translate.py (+ helix_map.py) ─▶ SoranPatch + report
-                                     │                                            │
-                     nam_select.py ──┘ (pedal slot / local .nam / TONE3000)       ▼
-                                                    soran.py: patch a 110-byte record the pedal sent
-                                                                                  │
-            library.py: presets/soran-library/<slug>/ {entry.json, source.hlx, report.md, *.ospreset, capture/}
-                                                                                  │
-                           validate.py (software)  ──▶  device_io.install_preset (guarded write + read-back)
-```
+## Quick start
 
-- **Amp:** Helix model → real amp (Line 6 "based on") → NAM capture, or the closest stock SORAN amp. Every
-  Helix guitar amp (94) is mapped; the test suite fails if a table names a model or parameter that doesn't exist.
-- **One block per type:** the SORAN chain has exactly one OD/FX, AMP, CAB, MOD, DELAY, REVERB, GATE and EQ.
-  Extra Helix blocks are reported as dropped (enabled blocks win over bypassed ones).
-- **Order:** the used modules follow the Helix order; unused modules are switched off and keep their position.
-- **Records** are never built from scratch: the converter patches a record the pedal sent, so unknown bytes survive.
-- **Extensibility:** the device side is `soran.py` + `device_io.py`; a new target means a new pair with the same
-  `SoranPatch`-style contract.
+1. Plug in the pedal, close Stomp Manager, and open the **[live app](https://amosroger91.github.io/StompShift/)** in
+   Chrome or Edge. Click **Connect pedal**.
+2. Drop your `.hlx` preset on the page. Drop a `.nam` capture of the amp too, if you have one.
+3. Click the preset you want to replace.
+4. Click **Replace** and confirm.
 
-## Hardware tested (2026-12-06)
+StompShift backs up the pedal, converts the capture, writes the preset and reads it back to check it. Every choice it
+made for you can be changed inline. The [user guide](docs/user-guide.md) covers those options and working without
+the pedal.
+
+## Safety first
+
+Writing to a pedal you rely on on Sunday morning should be boring and reversible. StompShift is built that way:
+
+- **Connecting only reads.** Nothing is written until you click *Replace* and confirm.
+- **You see exactly what changes.** The button and the confirm dialog name the preset slot being replaced and, if a
+  capture is uploaded, the user amp slot it goes into.
+- **A full backup comes first.** It downloads automatically before the first write of a session, and the target slot
+  is saved again right before writing.
+- **The pedal is checked before writing.** If a slot's name no longer matches what you confirmed, nothing is written.
+- **Everything is verified.** Each write is read back and compared; uploaded captures are read back too.
+- **Unknown bytes survive.** Presets are never built from scratch: StompShift edits a record the pedal itself
+  sent, so settings it doesn't understand are kept.
+- **Nothing dangerous at all.** It never flashes firmware or factory-resets the pedal.
+
+## Honest limits
+
+- The pedal has **one block per type**. Extra Helix blocks (a second delay, say) are dropped and listed in the report.
+- **Delay time and EQ dB scales** on the pedal are not yet measured. Those values are marked *UNVERIFIED*.
+- **Gain matching is a heuristic.** Both numbers are shown so you can judge, but trust your ears.
+- **NAM on the pedal is an approximation.** Only WaveNet models are supported, and the pedal plays two 512-tap
+  filters plus fixed saturation, not the full network.
+- **The Web MIDI install path is new.** It follows the same guarded sequence as the command-line tool, which has
+  been tested on hardware. The browser path itself has not been run on a pedal yet. Check the read-back result it
+  shows.
+
+More detail: [How it works → Limits](docs/how-it-works.md#limits).
+
+## Hardware tested
 
 | | |
 |---|---|
-| USB | `JME STOMPBOX`, **VID 1FC9 / PID 8260** (composite: USB audio + MIDI). open-stomp documents 3962:2000 |
-| Identity | firmware **V0.2.1**, model id `JME-01` (open-stomp is tested on V1.1.1) |
-| Presets | 99 read; all decode with valid chains and in-catalogue models; all re-encode byte-identically |
-| Writes | one preset and one user AMP slot installed and verified by read-back (command-line tool) |
+| Pedal | SORAN Dual Stomp Lite, USB name `JME STOMPBOX`, VID `1FC9` / PID `8260`, firmware **V0.2.1** |
+| Read | 99 presets read; all decode with valid chains and re-encode byte-identically |
+| Write | preset and user amp slot installed and verified by read-back (command-line tool) |
 
-Firmware V0.2.1 and the USB ID differ from what open-stomp-lib has tested. Back up before writing.
-The command-line tool expects to sit two folders below a workspace holding `backups/soran/` (pedal backups) and
-`presets/soran-library/` (local library). Both stay local and are never committed.
+open-stomp-lib was tested on firmware V1.1.1 and USB ID `3962:2000`, so this unit differs from theirs. Other
+firmware versions may behave differently. Always keep a backup.
 
-## Known limits (stated in every report)
+## Repository layout
 
-- **Delay TIME**: the SORAN shows 0–100, not ms, and the raw→ms curve is unpublished. Until
-  `data/soran_calibration.json` gets measured points, TIME assumes linear 0–100 = 0–1000 ms (**unverified**).
-- **CAB LOW/HIGH CUT**: Hz from the official app's display tables (20–1000 Hz, 5–20 kHz, log); not yet
-  measured acoustically.
-- **EQ dB scale**: 50 = centre is documented; ±12 dB at the ends is assumed.
-- Other knob values (mix, depth, rate, decay) are copied as their position within the Helix range.
-- NAM: WaveNet/A2 models only (open-stomp has no LSTM/ConvNet support yet). The pedal plays an approximation
-  (two 512-tap filters + fixed saturation), not the network itself.
-- TONE3000 search needs your own API key (`TONE3000_API_KEY` or `config.json`), and the API terms apply.
-- The official app's own preset file (`jmePreset`) is undocumented; output is `.ospreset` (Open Stomp Manager) or
-  a direct install.
+```
+web/site/        the static web app (what GitHub Pages serves)
+  js/            parser, translator, gain matching, pedal protocol, TONE3000 client, UI
+  nam.wasm       NAM → pedal converter (open-stomp-lib's, compiled to WebAssembly)
+  data/          model database and mapping tables exported from the Python package
+web/wasm/        Rust source for nam.wasm
+web/test/        JS tests (smoke test runs in CI before every deploy)
+web/build.py     regenerates data/ and nam.wasm from the Python package
+hlx2soran/       the original Python package and command-line tool
+tests/           Python tests
+docs/            documentation
+```
 
-## Gain matching (clean vs edge of breakup)
+The Python package is still called `hlx2soran`. StompShift is the project and app name.
 
-A `.hlx` names the Helix amp model but not a NAM capture. The converter estimates how hard the preset drives the
-amp from the amp's voicing range × Drive, Master breakup, enabled drives in front of the amp, and the snapshot name
-(not the preset name). It sorts that estimate into clean, edge of breakup, crunch, high gain or saturated. Each
-capture is measured as THD of 220 Hz sines at three levels, and candidates close to the target rank higher.
-This is a heuristic: the CLI and the site print both numbers so you can judge.
-`hlx2soran captures <file.hlx> --snapshot N` shows the target.
+## Credits
 
-## Web version (GitHub Pages)
+StompShift stands on these open-source projects:
 
-`web/site/` is a fully static site: the parser, translator, gain matching, NAM conversion (open-stomp-lib's
-converter compiled to WebAssembly, `nam.wasm`) and pedal protocol (Web MIDI) run in the browser. Nothing is uploaded.
-
-- **Run locally:** `python -m http.server 8790 --bind 127.0.0.1 --directory web/site`, then open
-  http://127.0.0.1:8790 in Chrome or Edge. Web MIDI needs `https` or `localhost`. A `file://` page can't use Web MIDI.
-- **Deploy:** `.github/workflows/pages.yml` runs the smoke test, then publishes `web/site` whenever `main`
-  changes. In the repository settings, set Pages → Source to "GitHub Actions". Alternatively, copy `web/site/` to the root of
-  any Pages repository; `.nojekyll` is included.
-- **Rebuild** data + WASM after changing the Python tables or the Rust crate:
-  `python web/build.py --toolchain stable-x86_64-pc-windows-gnu --vectors-from <folder of .hlx>`
-  (needs Rust with the `wasm32-unknown-unknown` target; `web/wasm/sync_nam.py` re-copies the vendored nam module).
-- **TONE3000 sign-in** (optional) needs a public OAuth client id registered for the site's URL: put it in
-  `web/site/config.js` (`tone3000ClientId`). Secret keys are refused in the browser. Without an id, users load
-  their own `.nam` files.
-- **Tests:**
-  - `node web/test/crosscheck.mjs`: JS vs Python on real presets (needs `.build/vectors.json` from `build.py`).
-  - `node web/test/smoke.mjs`: golden synthetic preset. CI runs this one.
-  - `node web/test/nam_check.mjs`: WASM vs Python NAM conversion.
-  - `node web/test/pedal_readonly.mjs`: reads the connected pedal over MIDI through the site's code and
-    compares against the newest backup. It is read-only and uses the JZZ npm package.
-- **Not yet tested in a real browser with the pedal:** Web MIDI backup/install (the protocol code is the same
-  one the Node read-only test uses). TONE3000 OAuth needs a registered client id. Optimised conversion takes
-  several minutes in a browser; the quick mode takes about 25 s.
-
-## Worship preset sources (researched 2026-12-06)
-
-| Song | Free `.hlx` found? | Paid (not purchased) |
+| Project | Used for | License |
 |---|---|---|
-| So Will I (100 Billion X) | No | [PraiseCharts HX Stomp patch](https://www.praisecharts.com/songs/details/55316/so-will-i-100-billion-x-sheet-music/line-6-hx-stomp-patch), [PraiseCharts Helix patch](https://www.praisecharts.com/songs/details/55316/so-will-i-100-billion-x/line-6-helix-patch), [WorshipTutorials Helix patch ($7.99)](https://worshiptutorials.com/product/so-will-i-100-billion-x-hillsong-united-helix-patch/) |
-| What a Beautiful Name | No | [PraiseCharts HX Stomp patch](https://www.praisecharts.com/songs/details/28816/what-a-beautiful-name-live-sheet-music/line-6-hx-stomp-patch) |
-| Way Maker, Goodness of God | No song-specific free files found | general worship rigs: [MultiTracks (Sam Wittek)](https://www.multitracks.com/sounds/Sam-Wittek/HX-Stomp-Worship-Presets-HX-Stomp/), [Line 6 Marketplace Worship Bundle](https://shop-us.line6.com/marketplace/the-worship-bundle) |
-| General worship / ambient (free, public) | Yes: [mattbreit/hxstomp](https://github.com/mattbreit/hxstomp) (`DIR_WorshipRig 2`, `The Edge`, `Ambient`, `Matthew 22_37`, …) | — |
+| [open-stomp-lib](https://github.com/JackMechem/open-stomp-lib) | SORAN USB-MIDI protocol, preset records, NAM → pedal conversion | MIT / Apache-2.0 |
+| [open-stomp-manager](https://github.com/JackMechem/open-stomp-manager) | `.ospreset` file format, official-app display tables | MIT / Apache-2.0 |
+| [helix-viewer](https://github.com/adman234/helix-viewer) | Helix model database (677 models, parameter ranges and units) | MIT |
+| [TONE3000](https://www.tone3000.com) | optional NAM capture search (their API terms apply) | — |
 
-Line 6 CustomTone (free, needs a Line 6 login) is the other legitimate free source: download there, then
-`convert` the file. Third-party presets and captures stay local (`presets/soran-library/` is git-ignored) and
-are never redistributed.
+See [web/site/LICENSES.md](web/site/LICENSES.md).
+
+## License
+
+[MIT](LICENSE). Third-party components keep their own licenses.
+
+StompShift is not affiliated with or endorsed by Line 6, Yamaha Guitar Group, SORAN/JOYO or TONE3000. Helix, HX
+Stomp and POD Go are trademarks of their owners and are named only to describe compatibility. Bring your own
+presets. Don't redistribute paid preset packs.

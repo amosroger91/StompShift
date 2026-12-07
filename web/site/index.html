@@ -3,8 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hlx2soran: Helix presets to SORAN Dual Stomp</title>
-<meta name="description" content="Convert Line 6 Helix / HX Stomp .hlx presets into SORAN Dual Stomp presets, match NAM captures by amp and gain, and install over Web MIDI. Runs entirely in your browser.">
+<title>StompShift: Helix presets to SORAN Dual Stomp</title>
+<meta name="description" content="Put a Line 6 Helix / HX Stomp .hlx preset on your SORAN Dual Stomp, with a matching NAM amp capture. Runs entirely in your browser.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#151517">
+<meta property="og:title" content="StompShift">
+<meta property="og:description" content="Turn Line 6 Helix / HX Stomp presets into SORAN Dual Stomp presets, in your browser.">
+<meta property="og:image" content="assets/logo.png">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script type="module" src="js/app.js"></script>
@@ -12,148 +18,149 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <h1>hlx2soran <span class="sub">Helix → SORAN Dual Stomp</span></h1>
-    <div id="pedal-status" class="pill">Pedal: not connected</div>
+    <h1 class="brand"><picture>
+      <source srcset="assets/logo.png" media="(prefers-color-scheme: dark)">
+      <img src="assets/logo-light.png" alt="StompShift" width="160" height="35">
+    </picture><span class="sub">Helix → SORAN Dual Stomp</span></h1>
+    <div class="row hgap">
+      <span id="pedal-status" class="pill">Pedal: not connected</span>
+      <button id="connect" type="button">Connect pedal</button>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
-  <p class="lede">Bring your own <code>.hlx</code> preset. The page works out which real amp the Helix model is based on and
-    finds a matching NAM capture, checking its gain against the preset. It translates every block to the pedal's closest
-    equivalent, reports every difference, and writes a preset you can import or install. Everything runs in this browser:
-    files are not uploaded anywhere.</p>
+  <p id="sync-progress" class="muted small center" aria-live="polite"></p>
 
-  <section id="s-load" class="card">
-    <h2><span class="n">1</span> Helix preset</h2>
-    <div class="drop" id="drop-hlx" tabindex="0">
-      <input type="file" id="file-hlx" accept=".hlx,application/json" hidden>
-      <strong>Drop a .hlx file here</strong> or <button class="link" id="pick-hlx" type="button">choose one</button>
-      <div class="muted small">Helix Floor / LT / Rack / Native, HX Stomp (XL), HX Effects, POD Go exports ·
-        <button class="link" id="sample-hlx" type="button">try a synthetic sample</button></div>
+  <!-- 1. drop -->
+  <section id="s-drop" class="card">
+    <div class="drop big-drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept=".hlx,.nam,.ospreset,application/json" multiple hidden>
+      <strong id="drop-title">Drop your Helix preset (.hlx) here</strong>
+      <div class="muted small">or <button class="link" id="pick" type="button">choose a file</button>
+        · add a <code>.nam</code> amp capture too if you have one ·
+        <button class="link" id="sample-hlx" type="button">try a sample</button></div>
     </div>
-    <div id="preset-info" hidden>
+  </section>
+
+  <!-- 2. what you'll get -->
+  <section id="s-preset" class="card" hidden>
+    <div class="sum-head">
+      <div>
+        <div class="muted small" id="src-line"></div>
+        <label class="inline">Name on the pedal <input id="pname" maxlength="16" placeholder="16 characters max"></label>
+      </div>
+      <label class="inline" id="snapshot-row">Sound (snapshot) <select id="snapshot"></select></label>
+    </div>
+
+    <div class="sum-row">
+      <div><strong>Amp</strong> <span id="amp-line"></span></div>
+      <button class="link" type="button" data-toggle="cap-details">Change</button>
+    </div>
+    <details id="cap-details" class="inner toggled">
+      <summary>Amp and capture options</summary>
+      <div id="gain-target"></div>
+      <p class="muted small">Captures are ranked by amp match and by how close their gain is to the preset's
+        (measured with test tones; a heuristic, so trust your ears).</p>
+      <div id="captures"></div>
+      <div class="row gap wrap-row">
+        <button class="secondary" id="pick-nam" type="button">Add .nam files</button>
+        <input type="file" id="file-nam" accept=".nam" multiple hidden>
+        <div id="t3k-box" class="t3k"></div>
+      </div>
+      <div id="upload-slot-box" class="row gap wrap-row" hidden>
+        <label>Put the capture in <select id="upload-slot"></select></label>
+        <label>Conversion quality <select id="quality">
+          <option value="clean">Fast (about half a minute)</option>
+          <option value="optimised">Best (several minutes)</option></select></label>
+        <span class="muted small" id="upload-slot-note"></span>
+      </div>
+      <div id="convert-box"></div>
+    </details>
+
+    <div class="sum-row">
+      <div><strong>Effects</strong> <span id="fx-line"></span></div>
+      <button class="link" type="button" data-toggle="report-details">Details</button>
+    </div>
+    <details id="report-details" class="inner toggled">
+      <summary>What was translated</summary>
+      <div id="warnings"></div>
+      <div class="table-wrap"><table id="report-table"><thead><tr><th>Helix block</th><th>Result</th><th>SORAN</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
+      <pre id="record-desc" class="desc"></pre>
+      <div id="validation"></div>
+      <details class="inner"><summary>Original Helix signal chain</summary><div id="chain-list"></div></details>
+    </details>
+
+    <details class="inner">
+      <summary>Song, artist and volume</summary>
       <div class="grid3">
         <label>Song <input id="song" placeholder="Song title"></label>
         <label>Artist <input id="artist" placeholder="Artist"></label>
-        <label>Preset name on the pedal <input id="pname" maxlength="16" placeholder="16 characters max"></label>
-      </div>
-      <div class="grid3">
-        <label>Snapshot <select id="snapshot"></select></label>
         <label>Preset volume <input id="volume" type="number" min="0" max="100" value="80"></label>
-        <div></div>
       </div>
-      <details><summary>Signal chain in the .hlx</summary><div id="chain-list"></div></details>
+    </details>
+  </section>
+
+  <!-- 3. where -->
+  <section id="s-slot" class="card" hidden>
+    <h2>Which preset do you want to replace?</h2>
+    <div id="slot-empty" class="muted">
+      <p><button id="connect2" type="button">Connect pedal</button> to see its presets.</p>
+      <p class="small">Plug it in by USB and close Stomp Manager first. Needs Chrome or Edge on a computer. No pedal
+        here? Drop a backup <code>.ospreset</code> in the box above and download the preset instead.</p>
+    </div>
+    <input id="slot-filter" type="search" placeholder="Search presets…" hidden>
+    <div id="slots" class="slots"></div>
+  </section>
+
+  <!-- 4. go -->
+  <section id="s-go" class="card" hidden>
+    <button id="go" type="button" class="big" disabled>Choose a preset to replace</button>
+    <div id="go-hint" class="muted small"></div>
+    <progress id="go-prog" max="1" value="0" hidden></progress>
+    <div id="go-msg" class="small" aria-live="polite"></div>
+    <div id="install-result"></div>
+    <div class="row gap wrap-row small">
+      <button class="link" id="dl-ospreset" type="button" disabled>Download preset file (.ospreset)</button>
+      <button class="link" id="dl-report" type="button">Download report</button>
+      <button class="link" id="save-lib" type="button">Save to my library</button>
     </div>
   </section>
 
-  <section id="s-amp" class="card" hidden>
-    <h2><span class="n">2</span> Amp and NAM capture</h2>
-    <div id="amp-summary"></div>
-    <div id="gain-target"></div>
-    <h3>Captures</h3>
-    <p class="muted small">Ranked by amp match and by how close the capture's gain is to the preset's. Gain is measured by
-      running test tones through the capture; until a file is loaded it is guessed from its name. The gain scale is a
-      heuristic: trust your ears.</p>
-    <div id="captures"></div>
-    <div class="row gap">
-      <div class="drop small-drop" id="drop-nam" tabindex="0">
-        <input type="file" id="file-nam" accept=".nam" multiple hidden>
-        Add your own <code>.nam</code> files: drop them here or <button class="link" id="pick-nam" type="button">choose</button>
-      </div>
-      <div id="t3k-box" class="t3k"></div>
-    </div>
-    <div id="upload-slot-box" hidden>
-      <label>Upload the capture into <select id="upload-slot"></select></label>
-      <span class="muted small" id="upload-slot-note"></span>
-    </div>
-  </section>
-
-  <section id="s-report" class="card" hidden>
-    <h2><span class="n">3</span> Translation report</h2>
-    <div id="warnings"></div>
-    <pre id="record-desc" class="desc"></pre>
-    <div class="table-wrap"><table id="report-table"><thead><tr><th>Helix block</th><th>Result</th><th>SORAN</th><th>Notes</th></tr></thead><tbody></tbody></table></div>
-  </section>
-
-  <section id="s-build" class="card" hidden>
-    <h2><span class="n">4</span> Build the preset</h2>
-    <p class="muted small">SORAN presets are always built on top of a record the pedal itself sent, so bytes this tool
-      does not understand are kept. Connect the pedal (step 5), or load a backup <code>.ospreset</code> made by this page
-      or Open Stomp Manager.</p>
-    <div class="row gap wrap-row">
-      <label>Target slot <select id="target-slot"></select></label>
-      <div class="drop small-drop" id="drop-backup" tabindex="0">
-        <input type="file" id="file-backup" accept=".ospreset,application/json" hidden>
-        Base from a backup: drop <code>.ospreset</code> or <button class="link" id="pick-backup" type="button">choose</button>
-      </div>
-    </div>
-    <div id="base-info" class="muted small"></div>
-    <div id="convert-box"></div>
-    <div id="validation"></div>
-    <div class="row gap">
-      <button id="dl-ospreset" type="button" disabled>Download .ospreset</button>
-      <button id="dl-report" type="button" class="secondary" disabled>Download report (.md)</button>
-      <button id="save-lib" type="button" class="secondary" disabled>Save to library</button>
-    </div>
-    <p class="muted small">Import the <code>.ospreset</code> in <a href="https://github.com/JackMechem/open-stomp-manager" rel="noopener">Open Stomp Manager</a>,
-      or install it directly in step 5.</p>
-  </section>
-
-  <section id="s-pedal" class="card">
-    <h2><span class="n">5</span> Pedal (USB, Web MIDI)</h2>
-    <p class="muted small">Needs Chrome or Edge on a desktop and the pedal on USB. Close the official Stomp Manager first,
-      because it holds the MIDI port. Connecting only reads from the pedal. Writing needs every approval below and a
-      backup first, and is read back to verify.</p>
-    <div class="row gap wrap-row">
-      <button id="connect" type="button">Connect and read pedal</button>
-      <button id="backup" type="button" class="secondary" disabled>Download full backup</button>
-      <span id="sync-progress" class="muted small"></span>
-    </div>
-    <div id="pedal-info" class="muted small"></div>
-    <div id="install-box" hidden>
-      <h3>Install</h3>
-      <div id="install-plan"></div>
-      <label class="block">To approve replacing this slot, type its current name exactly:
-        <input id="approve-name" autocomplete="off" spellcheck="false"></label>
-      <label class="check" id="approve-amp-row" hidden><input type="checkbox" id="approve-amp"> <span id="approve-amp-text"></span></label>
-      <button id="install" type="button" class="danger" disabled>Write to pedal</button>
-      <div id="install-result"></div>
-    </div>
-  </section>
-
-  <section id="s-library" class="card">
-    <h2>Library <span class="muted small">(stored in this browser only)</span></h2>
+  <details class="card fold" id="lib-card">
+    <summary><strong>My library</strong> <span class="muted small">saved in this browser</span></summary>
     <div id="library"></div>
-    <div class="row gap">
+    <div class="row gap wrap-row">
+      <button id="backup" type="button" class="secondary" disabled>Back up the whole pedal</button>
       <button id="lib-export" type="button" class="secondary">Export library</button>
       <label class="button secondary">Import library<input type="file" id="lib-import" accept="application/json" hidden></label>
     </div>
-  </section>
+  </details>
 
-  <section class="card">
-    <h2>Finding presets for a song</h2>
-    <p class="small">Free first: search <a href="https://line6.com/customtone/" rel="noopener">Line 6 CustomTone</a> and
-      the HX/Helix communities for song presets shared for free. Paid song-specific presets (for example from worship
-      chart and tutorial shops) are identified here but never bought or bypassed; if you buy one, its
-      <code>.hlx</code> stays yours. Use it here locally and do not redistribute it.</p>
-  </section>
-
-  <section class="card small">
-    <h2>Limits, plainly</h2>
+  <details class="card fold small">
+    <summary><strong>How it works, safety and limits</strong></summary>
     <ul>
-      <li>The pedal has one block per type (one drive, one amp, one cab, one mod, one delay, one reverb, gate, EQ):
-        extra Helix blocks are dropped and listed.</li>
-      <li>Delay TIME and EQ dB scales on the pedal are not yet measured: those values are marked UNVERIFIED in the report.</li>
-      <li>Cab low/high cut use the official app's display tables (not measured on hardware).</li>
-      <li>The optimised NAM conversion (open-stomp-lib's, compiled to WebAssembly) takes several minutes in a browser.
-        Its fit to the model was checked against the native build, within about 1.3% on the optimiser's own objective.</li>
-      <li>Web MIDI install was written to follow the same guarded sequence as the tested command-line tool. Check the
+      <li><strong>Nothing is uploaded.</strong> Files are read in this browser. Connecting the pedal only reads it.</li>
+      <li><strong>Before anything is written,</strong> you confirm exactly what gets replaced, and a full backup of the
+        pedal is downloaded. Every write is read back and checked. To undo, import the backup in
+        <a href="https://github.com/JackMechem/open-stomp-manager" rel="noopener">Open Stomp Manager</a>.</li>
+      <li>The Helix amp is matched to the real amp it models. With a <code>.nam</code> capture of that amp, the capture is
+        converted for the pedal and placed in a free user amp slot; without one, the closest built-in SORAN amp is used.</li>
+      <li>The pedal has one block per type (drive, amp, cab, mod, delay, reverb, gate, EQ). Extra Helix blocks are
+        dropped and listed under <em>Details</em>.</li>
+      <li>Delay time and EQ dB scales on the pedal are not yet measured (marked UNVERIFIED). Cab cuts use the official
+        app's display tables.</li>
+      <li>The pedal plays an approximation of a NAM capture (two filters and saturation), not the full network.</li>
+      <li>Installing from the browser follows the same guarded steps as the tested command-line tool; check the
         read-back result it shows.</li>
+      <li><strong>Finding presets:</strong> free ones on <a href="https://line6.com/customtone/" rel="noopener">Line 6
+        CustomTone</a> and community repositories. If you buy a song preset, use it here for yourself and don't share it.</li>
     </ul>
-    <p class="muted small">Built on <a href="https://github.com/JackMechem/open-stomp-lib" rel="noopener">open-stomp-lib</a>
+    <p class="muted">Built on <a href="https://github.com/JackMechem/open-stomp-lib" rel="noopener">open-stomp-lib</a>
       (MIT/Apache-2.0) and <a href="https://github.com/adman234/helix-viewer" rel="noopener">helix-viewer</a>'s model
-      database (MIT). Not affiliated with Line 6, SORAN/JOYO or TONE3000.</p>
-  </section>
+      database (MIT). Not affiliated with Line 6, SORAN/JOYO or TONE3000.
+      Source, docs and issues: <a href="https://github.com/amosroger91/StompShift" rel="noopener">github.com/amosroger91/StompShift</a>.</p>
+  </details>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 </body>

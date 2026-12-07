@@ -2,7 +2,7 @@
 import { b64encode, b64decode, floatsToB64, hex, unhex } from './data.js';
 import * as S from './soran.js';
 
-export const VERSION = 'hlx2soran-web 0.2';
+export const VERSION = 'StompShift-web 0.2';
 
 // rec: decoded record (S.buildRecord). capture: {name, pedal_slot, fileName?, fileBytes?}. converted: {data, factor}
 export function makeOspreset(rec, capture, converted, settings = {}) {
