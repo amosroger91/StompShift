@@ -49,14 +49,6 @@
   .why .mini { display: block; height: 10px; }
   .why .mini i { display: block; height: 100%; width: max(var(--w), 3px); background: var(--muted); opacity: .55; border-radius: 0 4px 4px 0; }
   @media (max-width: 560px) { .why .items td:nth-child(2) { display: none; } }
-  .why .picto-row { display: grid; grid-template-columns: 10.5em 1fr; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
-  .why .picto-row:last-of-type { border-bottom: 0; }
-  .why .picto-head b { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-right: 4px; }
-  .why .picto-head span { display: block; }
-  .why .picto { display: flex; flex-wrap: wrap; gap: 3px; }
-  .why .picto i { width: 13px; height: 13px; border-radius: 3px; background: var(--muted); opacity: .55; }
-  .why .picto-row.us .picto i { background: var(--accent); opacity: 1; }
-  @media (max-width: 560px) { .why .picto-row { grid-template-columns: 1fr; } }
   .why .chart-note { margin: 12px 0 0; }
   .tip { position: fixed; z-index: 20; max-width: 280px; padding: 8px 11px; border-radius: 8px; font-size: .86rem; line-height: 1.4;
     background: var(--ink); color: var(--bg); pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
@@ -140,17 +132,6 @@
     </table>
   </figure>
 
-  <figure class="chart" aria-labelledby="c3-title">
-    <figcaption id="c3-title"><strong>The same money, counted in $70 pedals</strong></figcaption>
-    <div class="picto-row"><div class="picto-head"><b>106</b> pedals<span class="muted small">for one traditional rig</span></div>
-      <div class="picto" data-n="106" data-tip="$7,458 ÷ $70 ≈ 106 SORAN pedals"></div></div>
-    <div class="picto-row"><div class="picto-head"><b>21</b> pedals<span class="muted small">for one Helix</span></div>
-      <div class="picto" data-n="21" data-tip="$1,500 ÷ $70 ≈ 21 SORAN pedals"></div></div>
-    <div class="picto-row us"><div class="picto-head"><b>1</b> pedal<span class="muted small">is all StompShift needs</span></div>
-      <div class="picto" data-n="1" data-tip="One SORAN Dual Stomp, about $70"></div></div>
-    <p class="chart-note small muted">One square = one $70 pedal. For the price of one boutique rig, you could put a
-      pedal in the hands of more than a hundred guitar players in small churches.</p>
-  </figure>
   <p class="small muted">Prices are approximate US prices at the time of writing (December 2026), rounded, and they
     change often. The rig is an illustration, not a shopping list. Presets cost the same either way, and many are free.</p>
   <div id="tip" class="tip" role="tooltip" hidden></div>
@@ -290,8 +271,7 @@
   </div>
 </main>
 <script>
-// pictograms: one square per $70 pedal; hover tooltips on every mark (data-tip)
-document.querySelectorAll('.picto').forEach((el) => { el.innerHTML = '<i></i>'.repeat(+el.dataset.n); el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.dataset.tip); });
+// hover tooltips on every mark (data-tip)
 const tip = document.getElementById('tip');
 document.querySelectorAll('[data-tip]').forEach((el) => {
   el.addEventListener('pointermove', (e) => { tip.textContent = el.dataset.tip; tip.hidden = false;
