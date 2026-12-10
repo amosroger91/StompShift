@@ -73,7 +73,9 @@ sealed class MainForm : Form
         Controls.Add(web);
         Shown += async (_, _) => await Startup();
         // Disconnecting can hang on unpatched Windows (microsoft/MIDI#1047): give it 1.5 s, then just exit.
-        FormClosed += (_, _) => { var m = midi; if (m != null) Task.Run(m.Dispose).Wait(1500); };
+        // Closing the virtual device is what can hang the MIDI service (and with it the real pedal's port): if the
+        // MIDI watchdog is installed, have it check the service right away instead of within the minute.
+        FormClosed += (_, _) => { var m = midi; if (m != null) { Task.Run(m.Dispose).Wait(1500); if (MidiWatchdog.Installed) MidiWatchdog.RunNow(); } };
     }
 
     async Task Startup()
@@ -186,8 +188,14 @@ sealed class MainForm : Form
                         Status("no-midi", "No USB port: the Windows MIDI service still doesn't answer after a restart. Restart Windows, then open the virtual pedal again.");
                         return;
                     }
-                    Status("restarting", "The Windows MIDI service is stuck (a known Windows bug). Restarting it: approve the Windows prompt…");
-                    if (!await RestartMidiService())
+                    bool restarted = false;
+                    if (MidiWatchdog.Installed)
+                    {
+                        Status("restarting", "The Windows MIDI service is stuck (a known Windows bug). The StompShift MIDI watchdog is restarting it…");
+                        restarted = await MidiWatchdog.RestartService();
+                    }
+                    if (!restarted) Status("restarting", "The Windows MIDI service is stuck (a known Windows bug). Restarting it: approve the Windows prompt…");
+                    if (!restarted && !await RestartMidiService())
                     {
                         Status("no-midi", "No USB port: the Windows MIDI service is stuck and was not restarted (the admin prompt was declined). Click Set up USB port to try again.");
                         return;

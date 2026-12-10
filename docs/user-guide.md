@@ -141,6 +141,7 @@ See [preset sources](preset-sources.md).
 | **Connect pedal** is greyed out | Use Chrome or Edge on a computer. Safari, Firefox and phones can't talk to USB MIDI devices. |
 | The permission prompt was blocked | Click the site icon left of the address bar, allow MIDI devices, reload. |
 | Pedal not found | Close Stomp Manager, replug USB, click **Connect pedal** again. |
+| "The pedal's MIDI port did not open", or the pedal is plugged in but never found (Windows) | The Windows MIDI service is hung, usually after the Virtual Pedal was closed (Windows bug). Install the [MIDI watchdog](../midi-watchdog/README.md) once and it is fixed automatically within a minute; without it, restart the *Windows MIDI Service* (`midisrv`) as administrator. |
 | The result is red (read-back mismatch) | Don't power-cycle. Click **Re-read pedal**. If it still differs, restore the backup with Open Stomp Manager, and please open an issue. |
 | The amp sounds brighter or darker than expected | Try *Best* conversion quality, or another capture of the same amp. |
 | Delay times feel off | Delay time on the pedal isn't calibrated yet (marked UNVERIFIED). Set it by ear or with tap tempo. |

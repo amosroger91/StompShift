@@ -48,9 +48,13 @@ Data stays on your PC: `%LOCALAPPDATA%\StompShift\VirtualPedal` (pedal memory, p
 
 ## Troubleshooting
 
-- **"No USB port: the Windows MIDI service did not answer"**: a previous copy was killed while its port was open
-  and the MIDI service is still holding it. Close the app and restart the *Windows MIDI Service* (`midisrv`) from
-  an administrator prompt (`Restart-Service midisrv`), or restart Windows.
+- **"No USB port: the Windows MIDI service did not answer"**, or **the real pedal stops being found after the
+  Virtual Pedal was closed**: closing a virtual MIDI device can hang the *Windows MIDI Service* (`midisrv`),
+  Windows bug [microsoft/MIDI#1047](https://github.com/microsoft/MIDI/issues/1047), and a hung service blocks every
+  MIDI port. Install the [MIDI watchdog](../midi-watchdog/README.md) once (one admin prompt): it restarts the
+  service when it hangs and removes leftover virtual devices, and this app uses it instead of asking for admin
+  permission. Without it the app offers to restart the service itself (admin prompt); `Restart-Service midisrv`
+  alone does not work on a hung service.
 - **StompShift says no pedal found**: make sure the app's status line says the port is open, then reload the
   StompShift page (Chrome lists MIDI ports when the page asks for MIDI access).
 - If both the real pedal and the virtual one are connected, StompShift uses the real one.

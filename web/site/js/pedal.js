@@ -28,6 +28,13 @@ export function isStompPort(name) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+export const OPEN_TIMEOUT_MS = 8000;
+export function withTimeout(promise, ms, message) {
+  let timer;
+  const t = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); });
+  return Promise.race([promise, t]).finally(() => clearTimeout(timer));
+}
+
 export class Pedal {
   constructor(log = () => {}) {
     this.log = log;
@@ -64,7 +71,13 @@ export class Pedal {
     [this.input, this.output] = pairs[0] || [ins.find((p) => !virt(p)) || ins[0], outs.find((p) => !virt(p)) || outs[0]];
     this.port = this.output.name;
     this.input.onmidimessage = (e) => this.onData(e.data);
-    await this.input.open(); await this.output.open();
+    // On Windows a hung MIDI service (microsoft/MIDI#1047, set off by closing a virtual MIDI device such as the
+    // StompShift Virtual Pedal) makes open() never settle: fail with an explanation instead of waiting forever.
+    await withTimeout(Promise.all([this.input.open(), this.output.open()]), OPEN_TIMEOUT_MS,
+      `the pedal's MIDI port (${this.port}) did not open within ${OPEN_TIMEOUT_MS / 1000} s. The Windows MIDI service ` +
+      'is probably stuck (a known Windows bug, often after closing the StompShift Virtual Pedal). With the StompShift ' +
+      'MIDI watchdog installed it is fixed within a minute: click Connect again then. Otherwise restart the "Windows ' +
+      'MIDI Service" (midisrv) from an administrator prompt.');
     this.log(`connected to ${this.port}`);
   }
 

@@ -227,6 +227,7 @@ web/site/        the static web app (what GitHub Pages serves)
 web/wasm/        Rust source for nam.wasm
 web/test/        JS tests (smoke, simulator install scenarios, crosscheck against Python; all run in CI)
 virtual-pedal/   the Virtual Pedal desktop app (ui/ simulator + screen, app/ C# host)
+midi-watchdog/   Windows task that restarts a hung Windows MIDI service (fixes "pedal not found" after the Virtual Pedal)
 web/build.py     regenerates data/ and nam.wasm from the Python package
 stompshift/      the Python package and command-line tool (`python -m stompshift`)
 tests/           Python tests
